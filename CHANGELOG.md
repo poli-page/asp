@@ -4,6 +4,18 @@ All notable changes to `PoliPage.AspNetCore` are documented here. Format follows
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-01
+
+Requires the `PoliPage` SDK 0.17 (`[0.17.0,0.18.0)`) and passes the Poli Page API contract v0.17.0. There is no 0.16: the package shares its major.minor with the Poli Page API and had nothing to ship for that minor.
+
+### Changed
+- **Breaking:** requires `PoliPage` `[0.17.0,0.18.0)` (was `[0.15.0,0.16.0)`) in `Directory.Packages.props`; the packed `.nuspec` declares the same range.
+- API contract v0.17.0 (was v0.15.0): the error codes `API_KEY_EXPIRED` (401, not retried; create a new key in the dashboard and update `POLI_PAGE_API_KEY`) and `PROJECT_OUT_OF_SCOPE` (403, not retried; use a key that includes the project) are new, and `INVALID_API_KEY` now also covers a revoked key, a deleted environment and a disabled or deleted service account. Both new codes reach the default error handler as `PoliPageAuthException`, with the SDK's status and payload.
+- CI and the Release workflow run the integration cases of the Poli Page API contract v0.17.0 (was v0.15.0).
+
+### Added
+- The error documentation (README and docs site) lists `API_KEY_EXPIRED` and `PROJECT_OUT_OF_SCOPE` under `PoliPageAuthException`.
+
 ## [0.15.0] - 2026-11-17
 
 Requires the `PoliPage` SDK 0.15 (`[0.15.0,0.16.0)`) and passes the Poli Page API contract v0.15.0. There is no 0.14: the package shares its major.minor with the Poli Page API and had nothing to ship for that minor.
@@ -73,7 +85,8 @@ First release on NuGet. It requires the `PoliPage` SDK 0.13 (`[0.13.0,0.14.0)`) 
 - ASP.NET Core 8 (LTS) and 10 (LTS) only. No `netstandard2.0`, no .NET Framework. .NET Framework consumers use the bare `PoliPage` SDK.
 - `<IsAotCompatible>true</IsAotCompatible>` is set on `net10.0`. All logging routes through `[LoggerMessage]` source-gen.
 
-[Unreleased]: https://github.com/poli-page/asp/compare/v0.15.0...HEAD
+[Unreleased]: https://github.com/poli-page/asp/compare/v0.17.0...HEAD
+[0.17.0]: https://github.com/poli-page/asp/compare/v0.15.0...v0.17.0
 [0.15.0]: https://github.com/poli-page/asp/compare/v0.13.1...v0.15.0
 [0.13.1]: https://github.com/poli-page/asp/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/poli-page/asp/releases/tag/v0.13.0
