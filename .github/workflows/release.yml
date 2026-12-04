@@ -75,7 +75,7 @@ jobs:
       # contract suite like CI does.
       - name: API contract
         id: contract
-        uses: poli-page/api-contract@660140865959faabd9bff1c2cef46b78b471f828 # v0.17.0
+        uses: poli-page/api-contract@b0dd5e0fed65bdf7b8fc69a77bb8ed3e471897d4 # v0.18.0
 
       # Both test projects on net8.0 and net10.0: unit tests, the contract cases and the
       # stub-backed example-app test. The live-API tests (Category=Integration) need a
