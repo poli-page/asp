@@ -1,7 +1,7 @@
 namespace PoliPage.AspNetCore.ExampleApp.Endpoints;
 
-// What the demo routes read from the query string. The demo page edits these fields; a call
-// without them renders getting-started / welcome with { name: "SDK Demo" }.
+// What the demo routes read from the query string. A call without them renders
+// getting-started / welcome with { name: "SDK Demo" }.
 internal static class DemoInput
 {
     public const string DefaultProject = "getting-started";

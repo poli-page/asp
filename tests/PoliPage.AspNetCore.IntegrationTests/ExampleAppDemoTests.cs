@@ -60,6 +60,18 @@ public class ExampleAppDemoTests : IClassFixture<WebApplicationFactory<Program>>
         AssertSentInput(demo.Api, "getting-started", "welcome", "Ada");
     }
 
+    [Theory]
+    [MemberData(nameof(RenderRoutes))]
+    public async Task Render_route_with_blank_values_keeps_the_defaults(HttpMethod method, string route)
+    {
+        using var demo = StartDemo();
+
+        using var response = await demo.Client.SendAsync(
+            new HttpRequestMessage(method, $"{route}?project=&template=%20&name="));
+
+        AssertSentInput(demo.Api, "getting-started", "welcome", "SDK Demo");
+    }
+
     [Fact]
     public async Task Render_route_with_an_unknown_template_answers_the_404_error_payload()
     {
@@ -88,6 +100,17 @@ public class ExampleAppDemoTests : IClassFixture<WebApplicationFactory<Program>>
         var thumbnails = sent.RootElement.GetProperty("thumbnails");
         thumbnails.GetProperty("width").GetInt32().Should().Be(240);
         thumbnails.TryGetProperty("format", out _).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Thumbnails_with_a_blank_width_keep_the_default_width()
+    {
+        using var demo = StartDemo();
+
+        using var response = await demo.Client.GetAsync("/documents/doc_1/thumbnails?width=");
+
+        using var sent = JsonDocument.Parse(demo.Api.LastBody!);
+        sent.RootElement.GetProperty("thumbnails").GetProperty("width").GetInt32().Should().Be(240);
     }
 
     [Theory]
