@@ -1,11 +1,5 @@
-using System.Text;
 using System.Text.Json;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Options;
-using PoliPage.AspNetCore.Tests.Fixtures;
+using PoliPage.AspNetCore.IntegrationTests.Fixtures;
 
 namespace PoliPage.AspNetCore.IntegrationTests;
 
@@ -150,7 +144,7 @@ public class ExampleAppDemoTests : IClassFixture<WebApplicationFactory<Program>>
         demo.Api.LastUri.Should().BeNull("the SDK is not called with a rejected value");
     }
 
-    private static void AssertSentInput(RecordingApi api, string project, string template, string name)
+    private static void AssertSentInput(StubbedDemo.RecordingApi api, string project, string template, string name)
     {
         using var sent = JsonDocument.Parse(api.LastBody!);
         sent.RootElement.GetProperty("project").GetString().Should().Be(project);
@@ -158,54 +152,5 @@ public class ExampleAppDemoTests : IClassFixture<WebApplicationFactory<Program>>
         sent.RootElement.GetProperty("data").GetProperty("name").GetString().Should().Be(name);
     }
 
-    private Demo StartDemo()
-    {
-        var api = new RecordingApi();
-        var apiClient = new HttpClient(api, disposeHandler: false) { BaseAddress = new Uri("https://api.stub.invalid") };
-        var app = _factory.WithWebHostBuilder(builder =>
-        {
-            builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(
-                new Dictionary<string, string?> { ["PoliPage:ApiKey"] = TestKeys.Sandbox }));
-            builder.ConfigureTestServices(services =>
-            {
-                services.RemoveAll<PoliPageClient>();
-                services.AddSingleton(sp => new PoliPageClient(
-                    sp.GetRequiredService<IOptions<PoliPageClientOptions>>().Value with { HttpClient = apiClient }));
-            });
-        });
-        return new Demo(api, apiClient, app, app.CreateClient());
-    }
-
-    private sealed record Demo(RecordingApi Api, HttpClient ApiClient, WebApplicationFactory<Program> App, HttpClient Client)
-        : IDisposable
-    {
-        public void Dispose()
-        {
-            Client.Dispose();
-            App.Dispose();
-            ApiClient.Dispose();
-            Api.Dispose();
-        }
-    }
-
-    private sealed class RecordingApi : HttpMessageHandler
-    {
-        public string? LastBody { get; private set; }
-
-        public Uri? LastUri { get; private set; }
-
-        protected override async Task<HttpResponseMessage> SendAsync(
-            HttpRequestMessage request, CancellationToken cancellationToken)
-        {
-            LastUri = request.RequestUri;
-            LastBody = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
-            const string body = """
-                {"error":"TEMPLATE_NOT_FOUND","detail":"Template not found.","requestId":"req_stub"}
-                """;
-            return new HttpResponseMessage(HttpStatusCode.NotFound)
-            {
-                Content = new StringContent(body, Encoding.UTF8, "application/json"),
-            };
-        }
-    }
+    private StubbedDemo StartDemo() => StubbedDemo.Start(_factory);
 }
