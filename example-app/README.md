@@ -60,6 +60,14 @@ open welcome.pdf
 
 If you see a styled welcome PDF, the integration + SDK + your API key all work end-to-end.
 
+## Query parameters
+
+`GET /render/pdf`, `GET /render/stream`, `POST /render/file` and `POST /documents` read optional `project`, `template` and `name` (sent as `data.name`); they default to `getting-started`, `welcome` and `SDK Demo`. `GET /documents/{id}/thumbnails` reads optional `width` (64 to 1200, default 240) and `format` (`png`, `jpeg`, `webp`); an out-of-range value answers 400 with `{ code, message, status }`.
+
+```bash
+curl -o ada.pdf "http://localhost:5044/render/pdf?name=Ada"
+```
+
 ## Architecture notes
 
 - **`Scripts/PoliPageWorkspaceEnvFile.cs`** is invoked by `Program.cs` before `AddPoliPageAspNetCore(...)`. It walks up from the working directory looking for `.env`, parses `KEY=VALUE` lines, and maps the known `POLI_PAGE_*` shell-style names into the hierarchical `PoliPage:*` config keys the SDK + integration options bind from. Real shell exports always win.

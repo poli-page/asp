@@ -4,6 +4,12 @@ All notable changes to `PoliPage.AspNetCore` are documented here. Format follows
 
 ## [Unreleased]
 
+### Added
+- Example app: the render routes and `POST /documents` read optional `project`, `template` and `name` from the query; `GET /documents/{id}/thumbnails` reads `width` and `format` and answers 400 `INVALID_PARAMETER` on a bad value.
+
+### Changed
+- Example app: the default `data.name` of the demo routes is `SDK Demo` (was `PoliPage.AspNetCore`).
+
 ## [0.17.0] - 2026-12-01
 
 Requires the `PoliPage` SDK 0.17 (`[0.17.0,0.18.0)`) and passes the Poli Page API contract v0.17.0. There is no 0.16: the package shares its major.minor with the Poli Page API and had nothing to ship for that minor.
