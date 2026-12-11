@@ -6,7 +6,7 @@
     <!-- The SDK of this package's minor: [0.17.0,0.18.0) is >= 0.17.0 and < 0.18, so restore picks
          0.17.0 and the .nupkg declares the same range. The Release workflow checks it against the tag
          (scripts/check-release-versions.sh). -->
-    <PackageVersion Include="PoliPage" Version="[0.17.0,0.18.0)" />
+    <PackageVersion Include="PoliPage" Version="0.19.0" />
 
     <!-- Analyzers (match sdk-csharp set) -->
     <PackageVersion Include="Meziantou.Analyzer" Version="3.0.344" />
@@ -23,7 +23,7 @@
     <!-- Test dependencies -->
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
     <PackageVersion Include="xunit" Version="2.9.3" />
-    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
     <PackageVersion Include="FluentAssertions" Version="8.11.0" />
     <PackageVersion Include="coverlet.collector" Version="10.1.1" />
 
