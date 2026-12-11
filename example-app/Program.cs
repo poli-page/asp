@@ -22,7 +22,7 @@ var app = builder.Build();
 // UseExceptionHandler(). This call handles every other unhandled exception as a ProblemDetails.
 app.UseExceptionHandler();
 
-app.UseDefaultFiles();
+// wwwroot/poli-demo/ is the vendored demo kit and wwwroot/demo-manifest.json the manifest it reads.
 app.UseStaticFiles();
 
 app.MapPoliPageSmokeTest().AllowAnonymous();
@@ -31,7 +31,12 @@ app.MapDocumentEndpoints();
 app.MapErrorEndpoints();
 app.MapControllers();
 
-app.MapGet("/", () => Results.Redirect("/demo.html"));
+// The kit page. Its <base href="/poli-demo/"> resolves the stylesheet, script and fonts.
+app.MapGet("/", (IWebHostEnvironment environment) =>
+{
+    var page = environment.WebRootFileProvider.GetFileInfo("poli-demo/index.html");
+    return Results.File(page.CreateReadStream(), "text/html; charset=utf-8");
+});
 
 await app.RunAsync();
 

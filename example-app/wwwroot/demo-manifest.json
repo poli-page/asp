@@ -1,0 +1,105 @@
+{
+  "framework": "ASP.NET Core",
+  "package": "PoliPage",
+  "version": "0.19.0",
+  "docs": "https://poli-page.github.io/asp/",
+  "setup": "builder.Services.AddPoliPageAspNetCore(builder.Configuration.GetSection(\"PoliPage\"));",
+  "calls": [
+    {
+      "id": "render-pdf",
+      "group": "Render",
+      "label": "PDF",
+      "call": "Render.PdfAsync",
+      "method": "GET",
+      "route": "/render/pdf",
+      "fields": ["project", "template", "name"],
+      "code": "var pdf = await client.Render.PdfAsync(DemoInput.FromQuery(httpContext.Request), cancellationToken: httpContext.RequestAborted);"
+    },
+    {
+      "id": "render-stream",
+      "group": "Render",
+      "label": "Stream",
+      "call": "Render.PdfStreamAsync",
+      "method": "GET",
+      "route": "/render/stream",
+      "fields": ["project", "template", "name"],
+      "code": "var stream = await client.Render.PdfStreamAsync(DemoInput.FromQuery(httpContext.Request), cancellationToken: httpContext.RequestAborted);"
+    },
+    {
+      "id": "render-file",
+      "group": "Render",
+      "label": "File",
+      "call": "RenderToFileAsync",
+      "method": "POST",
+      "route": "/render/file",
+      "fields": ["project", "template", "name"],
+      "code": "await client.RenderToFileAsync(DemoInput.FromQuery(request), path, cancellationToken: cancellationToken);"
+    },
+    {
+      "id": "documents-store",
+      "group": "Documents",
+      "label": "Store",
+      "call": "Render.DocumentAsync",
+      "method": "POST",
+      "route": "/documents",
+      "fields": ["project", "template", "name"],
+      "storesDocument": true,
+      "code": "var descriptor = await client.Render.DocumentAsync(\n    DemoInput.FromQuery(httpContext.Request),\n    cancellationToken: httpContext.RequestAborted);"
+    },
+    {
+      "id": "documents-get",
+      "group": "Documents",
+      "label": "Get",
+      "call": "Documents.GetAsync",
+      "method": "GET",
+      "route": "/documents/{id}",
+      "fields": [],
+      "needsDocument": true,
+      "code": "var descriptor = await client.Documents.GetAsync(id, cancellationToken: httpContext.RequestAborted);"
+    },
+    {
+      "id": "documents-preview",
+      "group": "Documents",
+      "label": "Preview",
+      "call": "Documents.PreviewAsync",
+      "method": "GET",
+      "route": "/documents/{id}/preview",
+      "fields": [],
+      "needsDocument": true,
+      "code": "var preview = await client.Documents.PreviewAsync(id, cancellationToken: httpContext.RequestAborted);"
+    },
+    {
+      "id": "documents-thumbnails",
+      "group": "Documents",
+      "label": "Thumbnails",
+      "call": "Documents.ThumbnailsAsync",
+      "method": "GET",
+      "route": "/documents/{id}/thumbnails",
+      "fields": ["width", "format"],
+      "needsDocument": true,
+      "code": "var thumbnails = await client.Documents.ThumbnailsAsync(\n    id,\n    options,\n    cancellationToken: httpContext.RequestAborted);"
+    },
+    {
+      "id": "documents-delete",
+      "group": "Documents",
+      "label": "Delete",
+      "call": "Documents.DeleteAsync",
+      "method": "DELETE",
+      "route": "/documents/{id}",
+      "fields": [],
+      "needsDocument": true,
+      "deletesDocument": true,
+      "code": "await client.Documents.DeleteAsync(id, cancellationToken: httpContext.RequestAborted);"
+    },
+    {
+      "id": "errors-not-found",
+      "group": "Errors",
+      "label": "Not found",
+      "call": "Render.PdfAsync",
+      "method": "GET",
+      "route": "/errors/not-found",
+      "fields": [],
+      "code": "await client.Render.PdfAsync(\n    new RenderInput\n    {\n        Project = \"getting-started\",\n        Template = \"does-not-exist\",\n        Data = new { },\n    },\n    cancellationToken: httpContext.RequestAborted);"
+    }
+  ]
+}

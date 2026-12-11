@@ -59,6 +59,9 @@ public sealed class StubbedDemo : IDisposable
 
         public Uri? LastUri { get; private set; }
 
+        // When set, the API answers this 200 body instead of the 404.
+        public string? OkBody { get; set; }
+
         protected override async Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request, CancellationToken cancellationToken)
         {
@@ -67,6 +70,14 @@ public sealed class StubbedDemo : IDisposable
             const string body = """
                 {"error":"TEMPLATE_NOT_FOUND","detail":"Template 'does-not-exist' not found.","requestId":"req_stub"}
                 """;
+            if (OkBody is not null)
+            {
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(OkBody, Encoding.UTF8, "application/json"),
+                };
+            }
+
             return new HttpResponseMessage(HttpStatusCode.NotFound)
             {
                 Content = new StringContent(body, Encoding.UTF8, "application/json"),

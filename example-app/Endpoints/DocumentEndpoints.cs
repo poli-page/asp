@@ -1,9 +1,12 @@
+using System.Text.Json;
 using PoliPage.AspNetCore.Results;
 
 namespace PoliPage.AspNetCore.ExampleApp.Endpoints;
 
 internal static class DocumentEndpoints
 {
+    private static readonly JsonSerializerOptions WebJson = new(JsonSerializerDefaults.Web);
+
     public static IEndpointRouteBuilder MapDocumentEndpoints(this IEndpointRouteBuilder endpoints)
     {
         ArgumentNullException.ThrowIfNull(endpoints);
@@ -24,14 +27,18 @@ internal static class DocumentEndpoints
             DemoInput.FromQuery(httpContext.Request),
             cancellationToken: httpContext.RequestAborted);
 
-        await TypedResults.Ok(descriptor).ExecuteAsync(httpContext);
+        // The descriptor's fields, plus the `id` the demo kit keeps to unlock Get, Preview, Thumbnails and Delete.
+        var payload = JsonSerializer.SerializeToNode(descriptor, WebJson)!.AsObject();
+        payload["id"] = descriptor.DocumentId;
+        await TypedResults.Ok(payload).ExecuteAsync(httpContext);
     }
 
     private static async Task GetAsync(HttpContext httpContext, string id)
     {
         var client = httpContext.RequestServices.GetRequiredService<PoliPageClient>();
         var descriptor = await client.Documents.GetAsync(id, cancellationToken: httpContext.RequestAborted);
-        // 302 to the presigned URL: an iframe navigation follows it without CORS.
+        // 302 to the presigned URL: a browser navigation follows it, but a cross-origin fetch (the demo
+        // kit's) is blocked by CORS, as the storage does not answer Access-Control-Allow-Origin.
         await PoliPageResults.DocumentRedirect(descriptor.PresignedPdfUrl).ExecuteAsync(httpContext);
     }
 
