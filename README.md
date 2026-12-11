@@ -359,7 +359,7 @@ The explicit `try`/`catch` is only needed when you want a custom response for on
 
 ## Example app
 
-A runnable Minimal API + MVC app at [`example-app/`](example-app/) demonstrates every public SDK method. `GET /` redirects to an interactive single-page dashboard at `/demo.html` that exercises render (`/render/pdf`, `/render/stream`), document lifecycle (`POST /documents`, `GET/DELETE /documents/{id}`, `/preview`, `/thumbnails`), and the typed-exception path (`/errors/not-found`: a real render of the `does-not-exist` template that the default error handler answers with `404` and the `ToPayload()` body, code `TEMPLATE_NOT_FOUND`).
+A runnable Minimal API + MVC app at [`example-app/`](example-app/) demonstrates every public SDK method. `GET /` answers the Poli Page demo explorer: pick a call, edit its fields, run it and see the handler's SDK call and the result. It exercises render (`/render/pdf`, `/render/stream`), document lifecycle (`POST /documents`, `GET/DELETE /documents/{id}`, `/preview`, `/thumbnails`), and the typed-exception path (`/errors/not-found`: a real render of the `does-not-exist` template that the default error handler answers with `404` and the `ToPayload()` body, code `TEMPLATE_NOT_FOUND`).
 
 ```bash
 cd example-app

@@ -8,6 +8,7 @@ All notable changes to `PoliPage.AspNetCore` are documented here. Format follows
 - Example app: the render routes and `POST /documents` read optional `project`, `template` and `name` from the query; `GET /documents/{id}/thumbnails` reads `width` and `format` and answers 400 `INVALID_PARAMETER` on a bad value.
 
 ### Changed
+- Example app: `/` answers the shared Poli Page demo explorer (vendored in `example-app/wwwroot/poli-demo/`), which reads `/demo-manifest.json`: one call per route, each with the handler's own SDK call as its code sample. A test checks every sample against the handler source, the manifest `version` against the pinned `PoliPage` package, and the kit files against `STAMP.json`. `/demo.html` is removed.
 - Example app: the default `data.name` of the demo routes is `SDK Demo` (was `PoliPage.AspNetCore`).
 
 ## [0.17.0] - 2026-12-01

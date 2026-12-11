@@ -87,10 +87,10 @@ The package is [`PoliPage.AspNetCore`](https://www.nuget.org/packages/PoliPage.A
 
 ### Per release
 
-1. Bump `<Version>` in `Directory.Build.props`, and the two `v…` labels in `example-app/wwwroot/demo.html`.
+1. Bump `<Version>` in `Directory.Build.props`.
 2. Move `[Unreleased]` to `[X.Y.Z] - YYYY-MM-DD` in `CHANGELOG.md` and fix the compare links at the bottom.
 3. If the release breaks the public surface (a minor bump while on 0.x, a major bump from 1.0 on), add a section to `MIGRATION.md`.
-4. For a new minor `X.Y`: require `PoliPage` `[X.Y.0,X.(Y+1).0)` in `Directory.Packages.props`, pin the API contract's `vX.Y.Z` commit in `.github/workflows/ci.yml` and `release.yml`, update the compatibility table in `README.md`, and check them with `./scripts/check-release-versions.sh X.Y.Z` (it needs the .NET SDK, `jq` and network access to list the contract's tags).
+4. For a new minor `X.Y`: require `PoliPage` `[X.Y.0,X.(Y+1).0)` in `Directory.Packages.props`, set `version` in `example-app/wwwroot/demo-manifest.json` to the new `PoliPage` version (a test checks it), pin the API contract's `vX.Y.Z` commit in `.github/workflows/ci.yml` and `release.yml`, update the compatibility table in `README.md`, and check them with `./scripts/check-release-versions.sh X.Y.Z` (it needs the .NET SDK, `jq` and network access to list the contract's tags).
 5. Merge the release commit to `main`.
 6. Run the pre-flight checks locally:
    ```bash
