@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -68,6 +67,24 @@ public class ExampleAppDemoTests : IClassFixture<WebApplicationFactory<Program>>
             new HttpRequestMessage(method, $"{route}?project=&template=%20&name="));
 
         AssertSentInput(demo.Api, "getting-started", "welcome", "SDK Demo");
+    }
+
+    [Fact]
+    public async Task Documents_store_answers_the_descriptor_with_an_id_the_demo_kit_reads()
+    {
+        using var demo = StartDemo();
+        demo.Api.OkBody = """
+            {"documentId":"doc_1","organizationId":"org_1","projectSlug":"getting-started","templateSlug":"welcome",
+             "environment":"sandbox","format":"pdf","pageCount":1,"sizeBytes":10,"createdAt":"2026-06-08T00:00:00Z",
+             "presignedPdfUrl":"https://stub.invalid/doc_1.pdf","expiresAt":"2026-06-08T00:15:00Z"}
+            """;
+
+        using var response = await demo.Client.PostAsync("/documents", content: null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var payload = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        payload.RootElement.GetProperty("id").GetString().Should().Be("doc_1");
+        payload.RootElement.GetProperty("documentId").GetString().Should().Be("doc_1");
     }
 
     [Fact]
@@ -265,7 +282,10 @@ public class ExampleAppDemoTests : IClassFixture<WebApplicationFactory<Program>>
             .Descendants("PackageVersion")
             .Single(e => (string?)e.Attribute("Include") == package);
 
-        manifest.RootElement.GetProperty("version").GetString().Should().Be((string?)pinned.Attribute("Version"));
+        // The release pins a range ([0.19.0,0.20.0)): its lower bound is the version the manifest shows.
+        var minimum = ((string?)pinned.Attribute("Version"))!.TrimStart('[', '(').Split(',')[0].Trim();
+
+        manifest.RootElement.GetProperty("version").GetString().Should().Be(minimum);
     }
 
     public static TheoryData<string> StampedFiles()
