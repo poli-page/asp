@@ -10,6 +10,7 @@ import {
   enforcePageShape,
   canonicalSlugs,
 } from './src/preset/index.js';
+import { PROFILES } from './src/preset/profiles.js';
 
 // The preset lives at docs/src/preset/. It's vendored from the
 // sdk-docs-preset reference repo; see docs/src/preset/README.md.
@@ -17,6 +18,14 @@ import {
 // components (e.g. `@preset/components/ApiKeyCallout.astro`) and the
 // shared CSS path (`@preset/styles/poli-page.css`).
 const presetRoot = fileURLToPath(new URL('./src/preset', import.meta.url));
+
+// This site has no home page (`/` redirects to the Install page, see
+// `redirects` below), but the vendored preset's integration profile lists
+// `index.mdx` as a required page. The preset is never edited here, so the
+// requirement is dropped from the profile in memory instead.
+PROFILES.integration.requiredPages = PROFILES.integration.requiredPages.filter(
+  (page) => page !== 'index.mdx',
+);
 
 // The page-set lint, with the integration profile. It goes in both places:
 // `markdown.processor` lints `.md` pages, `mdx()` lints `.mdx` pages.
