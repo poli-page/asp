@@ -4,6 +4,7 @@ import mdx from '@astrojs/mdx';
 import starlight from '@astrojs/starlight';
 import { unified } from '@astrojs/markdown-remark';
 
+import { withTheme } from './src/preset/theme/with-theme.js';
 import {
   polipagePreset,
   enforcePageShape,
@@ -26,6 +27,8 @@ const lint = [enforcePageShape, [canonicalSlugs, { profile: 'integration' }]];
 export default defineConfig({
   site: 'https://poli-page.github.io',
   base: '/asp',
+  // The site has no home page: `/` opens the Install page.
+  redirects: { '/': '/asp/getting-started/install/' },
   vite: {
     resolve: {
       alias: { '@preset': presetRoot },
@@ -36,13 +39,15 @@ export default defineConfig({
   },
   integrations: [
     starlight(
-      polipagePreset({
-        profile: 'integration',
-        framework: 'ASP.NET Core',
-        repo: 'poli-page/asp',
-      }),
+      withTheme(
+        polipagePreset({
+          profile: 'integration',
+          framework: 'ASP.NET Core',
+          repo: 'poli-page/asp',
+        }),
+      ),
     ),
     // After starlight(), so Starlight uses this mdx() instead of its own.
-    mdx({ optimize: true, remarkPlugins: lint }),
+    mdx({ optimize: true, gfm: true, remarkPlugins: lint }),
   ],
 });
