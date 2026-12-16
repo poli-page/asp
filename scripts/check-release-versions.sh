@@ -13,9 +13,8 @@
 #     Management in Directory.Packages.props, and no VersionOverride);
 #   - with a .nupkg, fails unless its .nuspec declares that same range for
 #     PoliPage in every dependency group (what NuGet users get);
-#   - reads the contract commit pinned in .github/workflows/ci.yml (never its
-#     `# vX.Y.Z` comment), requires .github/workflows/release.yml to pin the
-#     same commit, lists the contract repository's tags, and fails unless that
+#   - reads the contract commit pinned in api-contract.pin (never its `vX.Y.Z`
+#     label), lists the contract repository's tags, and fails unless that
 #     commit carries a stable tag vX.Y.Z with the release's major.minor.
 # Patch numbers are free.
 #
@@ -27,8 +26,6 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PROJECT="$REPO_ROOT/src/PoliPage.AspNetCore/PoliPage.AspNetCore.csproj"
-CI_WORKFLOW="$REPO_ROOT/.github/workflows/ci.yml"
-RELEASE_WORKFLOW="$REPO_ROOT/.github/workflows/release.yml"
 REMOTE="${API_CONTRACT_REMOTE:-https://github.com/poli-page/api-contract.git}"
 
 fail() { echo "check-release-versions: $1" >&2; exit 1; }
@@ -110,16 +107,9 @@ for deps in (e for e in root.iter() if local(e.tag) == "dependencies"):
     echo "$(basename "$nupkg") depends on PoliPage $wanted in every group"
 fi
 
-pinned_sha() { # the poli-page/api-contract commit a workflow pins
-    sed -n 's|.*uses: poli-page/api-contract@\([0-9a-f]\{40\}\).*|\1|p' "$1" | sort -u
-}
-contract_sha="$(pinned_sha "$CI_WORKFLOW")"
-[ -n "$contract_sha" ] || fail "no poli-page/api-contract pin found in .github/workflows/ci.yml"
-[ "$(wc -l <<<"$contract_sha")" -eq 1 ] || fail ".github/workflows/ci.yml pins more than one poli-page/api-contract commit"
-release_sha="$(pinned_sha "$RELEASE_WORKFLOW")"
-if [ "$release_sha" != "$contract_sha" ]; then
-    fail ".github/workflows/ci.yml and release.yml pin different poli-page/api-contract commits: pin the same commit in both"
-fi
+# The first line of api-contract.pin: "<40-hex commit> vX.Y.Z", read by every workflow that runs the contract.
+contract_sha="$(sed -n '1s/^\([0-9a-f]\{40\}\) v[0-9][0-9A-Za-z.-]*$/\1/p' "$REPO_ROOT/api-contract.pin" 2>/dev/null || true)"
+[ -n "$contract_sha" ] || fail "api-contract.pin: the first line must be '<40-hex commit> vX.Y.Z'"
 
 tags="$(git ls-remote --tags "$REMOTE")" || fail "cannot list the tags of $REMOTE"
 
