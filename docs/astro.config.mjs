@@ -5,6 +5,7 @@ import starlight from '@astrojs/starlight';
 import { unified } from '@astrojs/markdown-remark';
 
 import { withTheme } from './src/preset/theme/with-theme.js';
+import { rehypeInlineCodeBreaks } from './src/preset/theme/inline-code-breaks.js';
 import {
   polipagePreset,
   enforcePageShape,
@@ -29,6 +30,9 @@ PROFILES.integration.requiredPages = PROFILES.integration.requiredPages.filter(
 
 // The page-set lint, with the integration profile. It goes in both places:
 // `markdown.processor` lints `.md` pages, `mdx()` lints `.mdx` pages.
+// The theme's inline-code break plugin goes on the processor only: `mdx()`
+// inherits its rehype plugins, Starlight's and Expressive Code's included, and
+// a `rehypePlugins` on `mdx()` would replace that whole list.
 const lint = [enforcePageShape, [canonicalSlugs, { profile: 'integration' }]];
 
 // Run `astro build` from this folder (`npm run build` in docs/): the preset
@@ -44,7 +48,7 @@ export default defineConfig({
     },
   },
   markdown: {
-    processor: unified({ remarkPlugins: lint }),
+    processor: unified({ remarkPlugins: lint, rehypePlugins: [rehypeInlineCodeBreaks] }),
   },
   integrations: [
     starlight(
