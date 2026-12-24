@@ -16,7 +16,7 @@ namespace PoliPage.AspNetCore.IntegrationTests.Contract;
 // drop out of a green run.
 //
 // The example app's demo manifest is compared with `implDemo`, both ways, by the contract's own
-// check-consumer.py (ManifestCheck).
+// check-consumer.py (ContractCheck).
 //
 // Locally: `POLI_CONTRACT=/path/to/contract.json dotnet test`.
 
@@ -68,9 +68,38 @@ public sealed class ContractTests(WebApplicationFactory<Program> factory)
     [Fact]
     public async Task Demo_manifest_lists_the_contract_demo_routes()
     {
-        var (exitCode, output) = await ManifestCheck.RunAsync(RepositoryFiles.DemoManifest);
+        var (exitCode, output) = await ContractCheck.ManifestAsync(RepositoryFiles.DemoManifest);
 
         Assert.True(exitCode == 0, output);
+    }
+
+    [Fact]
+    public async Task Docs_cover_the_contract_demo_routes_and_the_pin()
+    {
+        var (exitCode, output) = await ContractCheck.DocsAsync();
+
+        Assert.True(exitCode == 0, output);
+    }
+
+    [Fact]
+    public async Task An_undocumented_demo_route_fails_the_docs_check()
+    {
+        var contract = JsonNode.Parse(await File.ReadAllTextAsync(Environment.GetEnvironmentVariable("POLI_CONTRACT")!))!;
+        contract["implDemo"]!["render.extra"] = new JsonObject { ["method"] = "GET", ["path"] = "/render/extra" };
+        var file = Path.GetTempFileName();
+        try
+        {
+            await File.WriteAllTextAsync(file, contract.ToJsonString());
+
+            var (exitCode, output) = await ContractCheck.DocsAsync(file);
+
+            Assert.Equal(1, exitCode);
+            Assert.Contains("README.md: GET /render/extra is not documented", output, StringComparison.Ordinal);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
     }
 
     [Fact]
@@ -88,7 +117,7 @@ public sealed class ContractTests(WebApplicationFactory<Program> factory)
         {
             await File.WriteAllTextAsync(file, manifest.ToJsonString());
 
-            var (exitCode, output) = await ManifestCheck.RunAsync(file);
+            var (exitCode, output) = await ContractCheck.ManifestAsync(file);
 
             Assert.Equal(1, exitCode);
             Assert.Contains("not in the contract: Render.PdfAsync GET /render/extra", output, StringComparison.Ordinal);

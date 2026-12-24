@@ -3,6 +3,12 @@ title: Client access
 description: Reach the PoliPageClient singleton, the MVC response factory and the options through dependency injection in ASP.NET Core.
 ---
 
+import { Code } from '@astrojs/starlight/components';
+import { region } from '../../../region.js';
+import requestServices from '@example-app/Snippets/RequestServices.cs?raw';
+import invoiceEndpoint from '@example-app/Snippets/InvoiceEndpoint.cs?raw';
+import reportsController from '@example-app/Snippets/ReportsController.cs?raw';
+
 `AddPoliPageAspNetCore` registers everything through the standard ASP.NET Core container. The Poli Page client is a singleton you inject by type, the MVC response factory is a singleton beside it, and the Minimal API result helpers are static.
 
 ## Inject the client
@@ -19,9 +25,7 @@ For a Minimal API, call the static `PoliPageResults` factories (`Pdf`, `PdfStrea
 
 Code that has an `HttpContext` and no constructor, such as an endpoint written as a `RequestDelegate`, resolves the client from the request's services:
 
-```csharp
-var client = httpContext.RequestServices.GetRequiredService<PoliPageClient>();
-```
+<Code code={region(requestServices, 'resolve-client')} lang="csharp" />
 
 `MapPoliPageSmokeTest` does exactly this.
 
@@ -35,51 +39,9 @@ If the app already called the SDK's `services.AddPoliPage(...)`, `AddPoliPageAsp
 
 ## Example
 
-```csharp
-using Microsoft.AspNetCore.Mvc;
-using PoliPage;
-using PoliPage.AspNetCore;
-using PoliPage.AspNetCore.Results;
+<Code code={region(invoiceEndpoint, 'usings', 'endpoint')} lang="csharp" />
 
-// Minimal API: inject the client, return a static result.
-app.MapGet("/invoices/{id}.pdf", async (
-    string id,
-    PoliPageClient client,
-    CancellationToken cancellationToken) =>
-{
-    var pdf = await client.Render.PdfAsync(
-        new RenderInput
-        {
-            Project = "billing",
-            Template = "invoice",
-            Data = new Dictionary<string, object> { ["invoiceNumber"] = id },
-        },
-        cancellationToken: cancellationToken);
-
-    return PoliPageResults.Pdf(pdf, $"invoice-{id}.pdf");
-});
-
-// MVC: inject the client and the response factory.
-public class ReportsController(
-    PoliPageClient client,
-    PoliPageResponseFactory responses) : ControllerBase
-{
-    [HttpGet("reports/{id}.pdf")]
-    public async Task<IActionResult> Show(string id, CancellationToken cancellationToken)
-    {
-        var pdf = await client.Render.PdfAsync(
-            new RenderInput
-            {
-                Project = "billing",
-                Template = "invoice",
-                Data = new Dictionary<string, object> { ["invoiceNumber"] = id },
-            },
-            cancellationToken: cancellationToken);
-
-        return responses.Pdf(pdf, $"report-{id}.pdf");
-    }
-}
-```
+<Code code={region(reportsController, 'usings', 'controller')} lang="csharp" />
 
 ## See also
 

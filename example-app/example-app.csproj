@@ -20,6 +20,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- DocsSnippetTests maps a snippet to read its endpoint metadata. -->
+    <InternalsVisibleTo Include="PoliPage.AspNetCore.IntegrationTests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\src\PoliPage.AspNetCore\PoliPage.AspNetCore.csproj" />
   </ItemGroup>
 

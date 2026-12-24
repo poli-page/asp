@@ -54,6 +54,8 @@ Every `impl.*` case must pass: there is no skip list, and without `POLI_CONTRACT
 
 The same tests compare `example-app/wwwroot/demo-manifest.json` with the contract's demo routes (`implDemo`), both ways, with the contract's `check-consumer.py`. The build downloads it from the pinned commit; running it needs Python 3.9 or later (`python3`, or `python` on Windows).
 
+The script's `docs` check also runs there (`ContractCheck.DocsAsync`): every demo route must be listed both in `README.md` and on the docs site, and a moved `api-contract.pin` must have a CHANGELOG "Unreleased" entry, or an entry in the section of a version not tagged yet, as cut by [the release steps](#per-release). It compares with the last release tag, so on a shallow clone the test first fetches the history and the tags from `origin`.
+
 ## Lint, build, pack
 
 ```bash
@@ -69,7 +71,11 @@ The Ubuntu / `net10.0` leg also uploads the unit-test coverage (coverlet, Cobert
 
 ## Docs site
 
-The documentation site is an Astro Starlight project in `docs/` (the pages are `docs/src/content/docs/**/*.mdx`), published to <https://poli-page.github.io/asp/> by `.github/workflows/docs.yml` on every push to `main` that touches it. `docs/src/preset/` is a vendored copy of the shared Poli Page preset: do not edit it (see its README). The .NET build never reads `docs/`. To build it locally: `cd docs && npm ci && npm run build`. `docs/sdk-surface-audit-2026-06-01.md` is an internal audit, not a site page.
+The documentation site is an Astro Starlight project in `docs/` (the pages are `docs/src/content/docs/**/*.mdx`), published to <https://poli-page.github.io/asp/> by `.github/workflows/docs.yml` on every push to `main` that touches `docs/`, the changelog, the migration guide or the license. A change to a snippet alone does not trigger it: run the workflow by hand. `docs/src/preset/` is a vendored copy of the shared Poli Page preset: do not edit it (see its README). The .NET build never reads `docs/`.
+
+The C# on the concept pages is not written in them: it lives in `example-app/Snippets/`, which the example app compiles, and a page embeds a `#region` of a file with `<Code code={region(file, 'name')} lang="csharp" />` (`docs/src/region.js`). `DocsSnippetTests` fails on an inline C# fence in the concept pages or the README. The other pages still hold their C# inline.
+
+To build the site locally: `cd docs && npm ci && npm run build`. `docs/sdk-surface-audit-2026-06-01.md` is an internal audit, not a site page.
 
 ## Pull requests
 
@@ -89,7 +95,7 @@ The documentation site is an Astro Starlight project in `docs/` (the pages are `
 
 Nothing publishes without a maintainer's approval. Pushing a `vX.Y.Z` tag runs `.github/workflows/release.yml`: its `build` job checks that the tag matches `<Version>` in `Directory.Build.props` and that `CHANGELOG.md` has a `## [X.Y.Z]` section, and runs `scripts/check-release-versions.sh`: the pinned API contract commit must carry a stable tag `vX.Y.Z` of the tag's major.minor (the `vX.Y.Z` label next to the commit is not trusted), and `PoliPage` must be required as `[X.Y.Z,X.(Y+1).0)` of the tag's major.minor on every target framework; the error names both versions. It then runs format, build, the unit and contract tests (pinned `poli-page/api-contract`), packs the library and checks the packed `.nuspec`'s `PoliPage` range the same way. Its `publish` job then waits for approval on the `nuget-release` environment, and only on approval pushes the package to nuget.org (Trusted Publishing / OIDC) and creates the GitHub Release from the version's `CHANGELOG.md` section.
 
-The package is [`PoliPage.AspNetCore`](https://www.nuget.org/packages/PoliPage.AspNetCore) on nuget.org. Only the library ships: the `.nupkg` holds `lib/net8.0` and `lib/net10.0` (assembly with its PDB embedded, and XML docs), the README and the package metadata; there is no separate symbol package. The example app and the tests are `IsPackable=false`.
+The package is [`PoliPage.AspNetCore`](https://www.nuget.org/packages/PoliPage.AspNetCore) on nuget.org. Only the library ships: the `.nupkg` holds `lib/net8.0` and `lib/net10.0` (assembly with its PDB embedded, and XML docs), the README and the package metadata; there is no separate symbol package. The README is the package page and links its code on `main`, so the page of an older version shows the snippets of `main`. The example app and the tests are `IsPackable=false`.
 
 ### One-time setup (before the first release)
 

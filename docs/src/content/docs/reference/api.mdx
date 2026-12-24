@@ -47,7 +47,7 @@ bool AddProblemDetailsService { get; set; }  // true
 
 ## PoliPageResults
 
-`PoliPage.AspNetCore.Results.PoliPageResults`, a static class of `IResult` factories for Minimal APIs. Each result also implements `IEndpointMetadataProvider`, so OpenAPI generators discover the status and content type.
+`PoliPage.AspNetCore.Results.PoliPageResults`, a static class of `IResult` factories for Minimal APIs. The factories are declared to return `IResult`, so declare the response on the endpoint (`.Produces<byte[]>(...)`) for OpenAPI generators to list it.
 
 ```csharp
 IResult Pdf(byte[] pdf, string? filename = null, bool inline = false);

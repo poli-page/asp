@@ -63,29 +63,7 @@ Add your API key to `appsettings.json` (or environment variables — see [Config
 }
 ```
 
-Wire the integration in `Program.cs`:
-
-```csharp
-using PoliPage.AspNetCore;
-
-var builder = WebApplication.CreateBuilder(args);
-
-builder.Services.AddPoliPageAspNetCore(builder.Configuration.GetSection("PoliPage"));
-// AddPoliPageAspNetCore also turns on the Poli Page error handler: a PoliPageException is
-// answered with its ToPayload() body and status (see "Errors").
-
-var app = builder.Build();
-
-app.UseExceptionHandler();           // for your other exceptions; Poli Page errors don't need it
-app.UseStatusCodePages();            // optional but recommended for 4xx without a body
-
-app.MapPoliPageSmokeTest()
-   .RequireAuthorization("Operator");// or .AllowAnonymous() — see "Smoke testing"
-
-app.MapControllers();
-
-app.Run();
-```
+Wire the integration in `Program.cs` as in [`Wiring.cs`](https://github.com/poli-page/asp/blob/main/example-app/Snippets/Wiring.cs) (regions `usings` and `program`), compiled with the example app.
 
 `AddPoliPageAspNetCore` also calls `services.AddProblemDetails()` (turn it off with `AddProblemDetailsService = false`), which a bare `app.UseExceptionHandler()` needs for the app's other exceptions.
 
@@ -93,67 +71,22 @@ app.Run();
 
 ### Minimal API
 
-```csharp
-using PoliPage;
-using PoliPage.AspNetCore;
-using PoliPage.AspNetCore.Results;
-
-app.MapGet("/invoices/{id}.pdf", async (
-    string id,
-    PoliPageClient poliPage,
-    CancellationToken cancellationToken) =>
-{
-    var pdf = await poliPage.Render.PdfAsync(
-        new RenderInput
-        {
-            Project = "invoices",
-            Template = "default",
-            Data = new { InvoiceId = id },
-        },
-        cancellationToken: cancellationToken);
-
-    return PoliPageResults.Pdf(pdf, $"invoice-{id}.pdf");
-});
-```
+A Minimal API endpoint that injects `PoliPageClient` and returns `PoliPageResults.Pdf(...)`: [`InvoiceEndpoint.cs`](https://github.com/poli-page/asp/blob/main/example-app/Snippets/InvoiceEndpoint.cs) (region `endpoint`).
 
 ### MVC controller
 
-```csharp
-using Microsoft.AspNetCore.Mvc;
-using PoliPage;
-using PoliPage.AspNetCore;
-
-public class InvoicesController(
-    PoliPageClient poliPage,
-    PoliPageResponseFactory responses) : ControllerBase
-{
-    [HttpGet("invoices/{id}.pdf")]
-    public async Task<IActionResult> Show(string id, CancellationToken cancellationToken)
-    {
-        var pdf = await poliPage.Render.PdfAsync(
-            new RenderInput
-            {
-                Project = "invoices",
-                Template = "default",
-                Data = new { InvoiceId = id },
-            },
-            cancellationToken: cancellationToken);
-
-        return responses.Pdf(pdf, $"invoice-{id}.pdf");
-    }
-}
-```
+A controller that injects `PoliPageClient` and `PoliPageResponseFactory`: [`ReportsController.cs`](https://github.com/poli-page/asp/blob/main/example-app/Snippets/ReportsController.cs) (region `controller`).
 
 The two surfaces are equivalent: both set `Content-Type: application/pdf`, RFC 5987-encoded `Content-Disposition`, `Cache-Control: no-store, private`, and `X-Content-Type-Options: nosniff`.
 
 ### Smoke test the wiring
 
-`app.MapPoliPageSmokeTest()` registers `GET /poli-page/smoke` against the well-known `getting-started/welcome` template — use it once after deployment to confirm credentials and network reachability:
+`app.MapPoliPageSmokeTest()` registers `GET /poli-page/smoke` against the well-known `getting-started/welcome` template — use it once after deployment to confirm credentials and network reachability.
 
-```csharp
-app.MapPoliPageSmokeTest().RequireAuthorization("Operator");
+[`MinimalApis.cs`](https://github.com/poli-page/asp/blob/main/example-app/Snippets/MinimalApis.cs) (region `smoke-operator`) maps it behind the `Operator` policy. Then call it:
 
-// curl -sS https://your-app.example.com/poli-page/smoke -o welcome.pdf
+```bash
+curl -sS https://your-app.example.com/poli-page/smoke -o welcome.pdf
 ```
 
 Every Poli Page organization gets a `getting-started` project with a `welcome` template, published into its `sandbox` environment, so the endpoint works with a sandbox key as soon as the key is valid. With a key of another environment, publish `getting-started` there first or the API answers `404 PROJECT_NOT_IN_ENVIRONMENT`. The package emits a one-time `Warning`-level log entry at startup if the endpoint is registered without `.RequireAuthorization(...)` **or** `.AllowAnonymous()` — every call burns one render against your quota, so production hosts should gate it.
@@ -162,27 +95,7 @@ Every Poli Page organization gets a `getting-started` project with a `welcome` t
 
 `AddPoliPageAspNetCore` has three overloads. Pick the one that matches your config source.
 
-```csharp
-// 1. Pure code — no IConfiguration source.
-builder.Services.AddPoliPageAspNetCore(opts =>
-{
-    opts.ApiKey = "pp_sandbox_…";
-    opts.MaxRetries = 3;
-});
-
-// 2. Bind from IConfiguration (the common case).
-builder.Services.AddPoliPageAspNetCore(builder.Configuration.GetSection("PoliPage"));
-
-// 3. Both — IConfiguration binding, then a code override. Runs before builder.Build(), so
-//    it cannot use `app`; delegates such as OnRetry cannot come from appsettings.json.
-builder.Services.AddPoliPageAspNetCore(
-    builder.Configuration.GetSection("PoliPage"),
-    configureClient: opts =>
-    {
-        opts.MaxRetries = 5; // wins over PoliPage:MaxRetries
-        opts.OnRetry = e => Console.WriteLine($"PoliPage retry {e.Attempt}");
-    });
-```
+[`Configuration.cs`](https://github.com/poli-page/asp/blob/main/example-app/Snippets/Configuration.cs) shows one call for each: a callback alone (region `pure-code`), a configuration section (region `bind`) and a section with a code override (region `bind-then-override`). The override runs before `builder.Build()`, so it cannot use `app`; delegates such as `OnRetry` cannot come from `appsettings.json`.
 
 ### Option reference
 
@@ -258,17 +171,7 @@ A live-reload story (subscribe to `IOptionsMonitor.OnChange`, swap the inner cli
 
 ### Behind a reverse proxy
 
-If your app sits behind nginx, Envoy, an Azure Application Gateway, or an AWS ALB, register the standard ASP.NET Core forwarded-headers middleware first, **before** `app.UseExceptionHandler()`:
-
-```csharp
-using Microsoft.AspNetCore.HttpOverrides;
-
-app.UseForwardedHeaders(new ForwardedHeadersOptions
-{
-    ForwardedHeaders = ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost,
-});
-app.UseExceptionHandler();
-```
+If your app sits behind nginx, Envoy, an Azure Application Gateway, or an AWS ALB, register the standard ASP.NET Core forwarded-headers middleware first, **before** `app.UseExceptionHandler()`, as in [`ReverseProxy.cs`](https://github.com/poli-page/asp/blob/main/example-app/Snippets/ReverseProxy.cs) (region `forwarded-headers`).
 
 With forwarded-headers in the right order, `Request.Scheme` and `Request.Host` (and every absolute URL built from them) are the public-facing ones the client actually hit, not the internal pod-level ones.
 
@@ -304,15 +207,9 @@ Full reference: <https://poli-page.github.io/asp/>.
 
 The handler works whether or not the app calls `app.UseExceptionHandler()`. `AddPoliPageAspNetCore` registers it three ways, all answering the same: as an `IExceptionHandler` (which `UseExceptionHandler()` runs), as a developer exception page filter (in Development that page answers before any other middleware), and as a middleware at the start of the pipeline (an `IStartupFilter`). Exceptions that are not `PoliPageException` are left to the rest of your pipeline.
 
-**Turning it off.** Set `RegisterExceptionHandler` to `false`:
+**Turning it off.** Set `RegisterExceptionHandler` to `false`.
 
-```csharp
-builder.Services.AddPoliPageAspNetCore(
-    builder.Configuration.GetSection("PoliPage"),
-    aspnet => aspnet.RegisterExceptionHandler = false);
-```
-
-or `"PoliPage": { "AspNetCore": { "RegisterExceptionHandler": false } }` in `appsettings.json`. A `PoliPageException` then reaches your own handling (ASP.NET Core's default is a `500`). To keep the Poli Page answer but choose where it sits in the pipeline, call `app.UsePoliPageExceptionHandler()` at that point.
+[`Configuration.cs`](https://github.com/poli-page/asp/blob/main/example-app/Snippets/Configuration.cs) (region `without-error-handler`) does it in code, and `"PoliPage": { "AspNetCore": { "RegisterExceptionHandler": false } }` does it in `appsettings.json`. A `PoliPageException` then reaches your own handling (ASP.NET Core's default is a `500`). To keep the Poli Page answer but choose where it sits in the pipeline, call `app.UsePoliPageExceptionHandler()` at that point.
 
 Each answered error is logged once (`EventId` 1002, category `PoliPage.AspNetCore.ExceptionHandling.*`) with the exception: `Poli Page error {Code} answered with HTTP {Status} (request id {RequestId}).`, at `Error` for a 5xx answer and `Warning` otherwise. The line carries the code, status and request id, never the API key.
 
@@ -332,34 +229,31 @@ The SDK's exception types and the statuses they usually carry:
 | `PoliPageInvalidResponseException` | 502 (the exception's own `StatusCode` keeps the 2xx) | `invalid_response`: a 2xx whose body is not JSON, usually from a proxy |
 | `PoliPageException` | the API's status; 504 for `timeout`; 500 when none, as for `io_error` (`RenderToFileAsync` cannot write the file) | any other code |
 
-To answer one error family differently, catch it in the endpoint; everything else still goes to the handler:
+To answer one error family differently, catch it in the endpoint; everything else still goes to the handler.
 
-```csharp
-try
-{
-    var pdf = await poliPage.Render.PdfAsync(input, cancellationToken: ct);
-    return PoliPageResults.Pdf(pdf, "invoice.pdf");
-}
-catch (PoliPageValidationException ex)
-{
-    // Validation message useful to surface back to the user.
-    return Results.ValidationProblem(new Dictionary<string, string[]>
-    {
-        ["template"] = new[] { ex.Message },
-    });
-}
-catch (PoliPageRateLimitException ex)
-{
-    var retryAfter = ex.RetryAfter ?? TimeSpan.FromSeconds(5);
-    return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
-}
-```
+[`ErrorHandling.cs`](https://github.com/poli-page/asp/blob/main/example-app/Snippets/ErrorHandling.cs) (region `catch`) answers a validation error with a problem document and a rate limit with `503` and `Retry-After`.
 
 The explicit `try`/`catch` is only needed when you want a custom response for one error family.
 
 ## Example app
 
-A runnable Minimal API + MVC app at [`example-app/`](example-app/) demonstrates every public SDK method. `GET /` answers the Poli Page demo explorer: pick a call, edit its fields, run it and see the handler's SDK call and the result. It exercises render (`/render/pdf`, `/render/stream`), document lifecycle (`POST /documents`, `GET/DELETE /documents/{id}`, `/preview`, `/thumbnails`), and the typed-exception path (`/errors/not-found`: a real render of the `does-not-exist` template that the default error handler answers with `404` and the `ToPayload()` body, code `TEMPLATE_NOT_FOUND`).
+A runnable Minimal API + MVC app at [`example-app/`](example-app/) demonstrates every public SDK method. `GET /` answers the Poli Page demo explorer: pick a call, edit its fields, run it and see the handler's SDK call and the result. Its routes:
+
+| Route | SDK call |
+|---|---|
+| `GET /render/pdf` | `Render.PdfAsync` |
+| `GET /render/stream` | `Render.PdfStreamAsync` |
+| `GET /render/preview` | `Render.PreviewAsync` |
+| `POST /render/file` | `RenderToFileAsync` |
+| `POST /documents` | `Render.DocumentAsync` |
+| `GET /documents/{id}` | `Documents.GetAsync` |
+| `DELETE /documents/{id}` | `Documents.DeleteAsync` |
+| `GET /documents/{id}/preview` | `Documents.PreviewAsync` |
+| `GET /documents/{id}/thumbnails` | `Documents.ThumbnailsAsync` |
+| `GET /documents/{id}/proof` | `Documents.ProofAsync` |
+| `GET /documents/{id}/verify` | `Documents.VerifyAsync` |
+| `GET /me` | `Auth.WhoAmIAsync` |
+| `GET /errors/not-found` | `Render.PdfAsync` on a template that does not exist: the default error handler answers `404` with the `ToPayload()` body, code `TEMPLATE_NOT_FOUND` |
 
 ```bash
 cd example-app

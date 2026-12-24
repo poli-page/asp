@@ -20,6 +20,10 @@ import { PROFILES } from './src/preset/profiles.js';
 // shared CSS path (`@preset/styles/poli-page.css`).
 const presetRoot = fileURLToPath(new URL('./src/preset', import.meta.url));
 
+// The concept pages show C# from the example app, where the build compiles it:
+// `@example-app/Snippets/<File>.cs?raw`, cut to a `#region` by src/region.js.
+const exampleAppRoot = fileURLToPath(new URL('../example-app', import.meta.url));
+
 // This site has no home page (`/` redirects to the Install page, see
 // `redirects` below), but the vendored preset's integration profile lists
 // `index.mdx` as a required page. The preset is never edited here, so the
@@ -44,7 +48,7 @@ export default defineConfig({
   redirects: { '/': '/asp/getting-started/install/' },
   vite: {
     resolve: {
-      alias: { '@preset': presetRoot },
+      alias: { '@preset': presetRoot, '@example-app': exampleAppRoot },
     },
   },
   markdown: {

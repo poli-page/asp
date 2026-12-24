@@ -3,6 +3,12 @@ title: Streaming large PDFs
 description: Stream a multi-megabyte PDF to the response without buffering it in memory, with PdfStream in Minimal APIs and MVC.
 ---
 
+import { Code } from '@astrojs/starlight/components';
+import { region } from '../../../region.js';
+import streamEndpoint from '@example-app/Snippets/StreamEndpoint.cs?raw';
+import streamController from '@example-app/Snippets/StreamController.cs?raw';
+import streamProgram from '@example-app/Snippets/StreamProgram.cs?raw';
+
 Stream a multi-megabyte PDF as an `IResult` / `FileStreamResult` without buffering the full document in process memory.
 
 `PoliPageClient.Render.PdfAsync` returns the PDF as `byte[]` — fine for a one-page invoice, wasteful for a 50-page report or a 10 MB statement. `Render.PdfStreamAsync` returns a `Stream` that reads from the upstream presigned URL on demand. `PoliPageResults.PdfStream(...)` (Minimal API) and `PoliPageResponseFactory.PdfStream(...)` (MVC) adapt that stream to the response body with the correct PDF headers, so bytes flow controller → client without sitting in memory.
@@ -11,28 +17,7 @@ Stream a multi-megabyte PDF as an `IResult` / `FileStreamResult` without bufferi
 
 The samples use the `billing` / `invoice` pair; picture a very large invoice, such as a quarterly statement with thousands of lines.
 
-```csharp
-using PoliPage;
-using PoliPage.AspNetCore;
-using PoliPage.AspNetCore.Results;
-
-app.MapGet("/invoices/{id}.pdf", async (
-    string id,
-    PoliPageClient client,
-    CancellationToken cancellationToken) =>
-{
-    var stream = await client.Render.PdfStreamAsync(
-        new RenderInput
-        {
-            Project = "billing",
-            Template = "invoice",
-            Data = new { InvoiceId = id },
-        },
-        cancellationToken: cancellationToken);
-
-    return PoliPageResults.PdfStream(stream, $"invoice-{id}.pdf");
-});
-```
+<Code code={region(streamEndpoint, 'usings', 'endpoint')} lang="csharp" />
 
 `PoliPageResults.PdfStream`:
 
@@ -45,31 +30,7 @@ app.MapGet("/invoices/{id}.pdf", async (
 
 ## How — MVC
 
-```csharp
-using Microsoft.AspNetCore.Mvc;
-using PoliPage;
-using PoliPage.AspNetCore;
-
-public class InvoicesController(
-    PoliPageClient client,
-    PoliPageResponseFactory responses) : ControllerBase
-{
-    [HttpGet("invoices/{id}.pdf")]
-    public async Task<IActionResult> Show(string id, CancellationToken cancellationToken)
-    {
-        var stream = await client.Render.PdfStreamAsync(
-            new RenderInput
-            {
-                Project = "billing",
-                Template = "invoice",
-                Data = new { InvoiceId = id },
-            },
-            cancellationToken: cancellationToken);
-
-        return responses.PdfStream(stream, $"invoice-{id}.pdf");
-    }
-}
-```
+<Code code={region(streamController, 'usings', 'controller')} lang="csharp" />
 
 `PoliPageResponseFactory.PdfStream` returns a `FileStreamResult` — ASP.NET Core's MVC layer handles the body copy and stream disposal. MVC writes `Content-Disposition` from `FileDownloadName` (RFC 6266 dual form); the factory strips control characters from the filename first. The result also writes the cache and nosniff headers listed above.
 
@@ -77,9 +38,7 @@ public class InvoicesController(
 
 Pass `inline: true` to `PoliPageResults.PdfStream` or `PoliPageResponseFactory.PdfStream` to set `Content-Disposition: inline; filename=...` so the browser renders the PDF in-tab instead of triggering a download:
 
-```csharp
-return PoliPageResults.PdfStream(stream, $"invoice-{id}.pdf", inline: true);
-```
+<Code code={region(streamProgram, 'inline')} lang="csharp" />
 
 ## Gotchas
 
@@ -102,36 +61,7 @@ For a 10 MB PDF, expect time-to-first-byte to be ~SDK render latency, not ~rende
 
 ## Example
 
-```csharp
-using PoliPage;
-using PoliPage.AspNetCore;
-using PoliPage.AspNetCore.Results;
-
-var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddPoliPageAspNetCore(builder.Configuration.GetSection("PoliPage"));
-
-var app = builder.Build();
-
-// The result owns the stream: do not wrap it in a using.
-app.MapGet("/invoices/{id}.pdf", async (
-    string id,
-    PoliPageClient client,
-    CancellationToken cancellationToken) =>
-{
-    var stream = await client.Render.PdfStreamAsync(
-        new RenderInput
-        {
-            Project = "billing",
-            Template = "invoice",
-            Data = new { InvoiceId = id },
-        },
-        cancellationToken: cancellationToken);
-
-    return PoliPageResults.PdfStream(stream, $"invoice-{id}.pdf", inline: true);
-});
-
-app.Run();
-```
+<Code code={region(streamProgram, 'usings', 'program')} lang="csharp" />
 
 ## See also
 
