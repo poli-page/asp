@@ -3,6 +3,12 @@ title: Responses
 description: "PoliPageResults for Minimal APIs and PoliPageResponseFactory for MVC: two surfaces, one set of PDF, preview and redirect headers."
 ---
 
+import { Code } from '@astrojs/starlight/components';
+import { region } from '../../../region.js';
+import invoiceEndpoint from '@example-app/Snippets/InvoiceEndpoint.cs?raw';
+import reportsController from '@example-app/Snippets/ReportsController.cs?raw';
+import responses from '@example-app/Snippets/Responses.cs?raw';
+
 `PoliPageResults` (Minimal API `IResult`) and `PoliPageResponseFactory` (MVC `IActionResult`) — two surfaces, one call shape.
 
 Returning a PDF from an ASP.NET Core endpoint correctly means setting four headers consistently: `Content-Type: application/pdf`, an RFC 5987-encoded `Content-Disposition` (so non-ASCII filenames survive Unicode-hostile browsers), `Cache-Control: no-store, private` (so proxies and SWs don't cache an authenticated render), and `X-Content-Type-Options: nosniff` (so a misclassified upload can't hijack the MIME type). `PoliPageResults` and `PoliPageResponseFactory` set all four for you (see [Headers each helper sets](#headers-each-helper-sets)). Both keep the Minimal API and MVC code paths visually identical so you can grep for either.
@@ -11,28 +17,7 @@ Returning a PDF from an ASP.NET Core endpoint correctly means setting four heade
 
 `PoliPage.AspNetCore.Results.PoliPageResults` is a static class with four factories. Each returns an `IResult` you hand back from your endpoint delegate.
 
-```csharp
-using PoliPage;
-using PoliPage.AspNetCore;
-using PoliPage.AspNetCore.Results;
-
-app.MapGet("/invoices/{id}.pdf", async (
-    string id,
-    PoliPageClient client,
-    CancellationToken cancellationToken) =>
-{
-    var pdf = await client.Render.PdfAsync(
-        new RenderInput
-        {
-            Project = "billing",
-            Template = "invoice",
-            Data = new { InvoiceId = id },
-        },
-        cancellationToken: cancellationToken);
-
-    return PoliPageResults.Pdf(pdf, $"invoice-{id}.pdf");
-});
-```
+<Code code={region(invoiceEndpoint, 'usings', 'endpoint')} lang="csharp" />
 
 | Method | Body | Returns |
 |---|---|---|
@@ -47,31 +32,7 @@ app.MapGet("/invoices/{id}.pdf", async (
 
 `PoliPage.AspNetCore.PoliPageResponseFactory` is registered as a singleton by `AddPoliPageAspNetCore`. Inject it alongside `PoliPageClient`:
 
-```csharp
-using Microsoft.AspNetCore.Mvc;
-using PoliPage;
-using PoliPage.AspNetCore;
-
-public class InvoicesController(
-    PoliPageClient client,
-    PoliPageResponseFactory responses) : ControllerBase
-{
-    [HttpGet("invoices/{id}.pdf")]
-    public async Task<IActionResult> Show(string id, CancellationToken cancellationToken)
-    {
-        var pdf = await client.Render.PdfAsync(
-            new RenderInput
-            {
-                Project = "billing",
-                Template = "invoice",
-                Data = new { InvoiceId = id },
-            },
-            cancellationToken: cancellationToken);
-
-        return responses.Pdf(pdf, $"invoice-{id}.pdf");
-    }
-}
-```
+<Code code={region(reportsController, 'usings', 'controller')} lang="csharp" />
 
 | Method | Returns |
 |---|---|
@@ -111,11 +72,7 @@ Before that, control characters (C0 including TAB/CR/LF, DEL, C1) are stripped f
 
 Every `IResult` returned by `PoliPageResults` also implements `IEndpointMetadataProvider` (.NET 9+). That means `Microsoft.AspNetCore.OpenApi` and Swashbuckle discover the response shape automatically — you don't need to chain `.Produces("application/pdf", 200)` on every endpoint.
 
-```csharp
-app.MapGet("/invoices/{id}.pdf", (string id, PoliPageClient c, CancellationToken ct) =>
-    PoliPageResults.Pdf(/* … */, $"invoice-{id}.pdf"));
-// OpenAPI sees: 200 application/pdf — no manual .Produces() needed.
-```
+<Code code={region(responses, 'openapi-metadata')} lang="csharp" />
 
 You can still add `.Produces<T>(...)` / `.ProducesProblem(...)` to document additional statuses or refine the schema. The auto-metadata is additive.
 
@@ -130,30 +87,7 @@ For the MVC surface, `[ProducesResponseType(StatusCodes.Status200OK, Type = type
 
 ## Example
 
-```csharp
-using PoliPage;
-using PoliPage.AspNetCore.Results;
-
-// Redirect to the stored PDF of a document. The presigned URL lives 15 minutes.
-app.MapGet("/documents/{id}/pdf", async (
-    string id,
-    PoliPageClient client,
-    CancellationToken cancellationToken) =>
-{
-    var descriptor = await client.Documents.GetAsync(id, cancellationToken: cancellationToken);
-    return PoliPageResults.DocumentRedirect(descriptor.PresignedPdfUrl);
-});
-
-// Show the stored HTML of the same document in the browser.
-app.MapGet("/documents/{id}/html", async (
-    string id,
-    PoliPageClient client,
-    CancellationToken cancellationToken) =>
-{
-    var preview = await client.Documents.PreviewAsync(id, cancellationToken: cancellationToken);
-    return PoliPageResults.Preview(preview.Html);
-});
-```
+<Code code={region(responses, 'usings', 'stored-document')} lang="csharp" />
 
 ## See also
 

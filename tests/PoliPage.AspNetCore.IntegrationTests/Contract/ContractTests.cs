@@ -16,7 +16,7 @@ namespace PoliPage.AspNetCore.IntegrationTests.Contract;
 // drop out of a green run.
 //
 // The example app's demo manifest is compared with `implDemo`, both ways, by the contract's own
-// check-consumer.py (ManifestCheck).
+// check-consumer.py (ContractCheck).
 //
 // Locally: `POLI_CONTRACT=/path/to/contract.json dotnet test`.
 

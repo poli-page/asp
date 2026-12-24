@@ -54,6 +54,8 @@ Every `impl.*` case must pass: there is no skip list, and without `POLI_CONTRACT
 
 The same tests compare `example-app/wwwroot/demo-manifest.json` with the contract's demo routes (`implDemo`), both ways, with the contract's `check-consumer.py`. The build downloads it from the pinned commit; running it needs Python 3.9 or later (`python3`, or `python` on Windows).
 
+The script's `docs` check also runs there (`ContractCheck.DocsAsync`): every demo route must be listed both in `README.md` and on the docs site, and a moved `api-contract.pin` must have a CHANGELOG "Unreleased" entry. It compares with the last release tag, so on a shallow clone the test first fetches the history and the tags from `origin`.
+
 ## Lint, build, pack
 
 ```bash
@@ -69,7 +71,11 @@ The Ubuntu / `net10.0` leg also uploads the unit-test coverage (coverlet, Cobert
 
 ## Docs site
 
-The documentation site is an Astro Starlight project in `docs/` (the pages are `docs/src/content/docs/**/*.mdx`), published to <https://poli-page.github.io/asp/> by `.github/workflows/docs.yml` on every push to `main` that touches it. `docs/src/preset/` is a vendored copy of the shared Poli Page preset: do not edit it (see its README). The .NET build never reads `docs/`. To build it locally: `cd docs && npm ci && npm run build`. `docs/sdk-surface-audit-2026-06-01.md` is an internal audit, not a site page.
+The documentation site is an Astro Starlight project in `docs/` (the pages are `docs/src/content/docs/**/*.mdx`), published to <https://poli-page.github.io/asp/> by `.github/workflows/docs.yml` on every push to `main` that touches it. `docs/src/preset/` is a vendored copy of the shared Poli Page preset: do not edit it (see its README). The .NET build never reads `docs/`.
+
+The C# on the pages is not written in them: it lives in `example-app/Snippets/`, which the example app compiles, and a page embeds a `#region` of a file with `<Code code={region(file, 'name')} lang="csharp" />` (`docs/src/region.js`). `DocsSnippetTests` fails on an inline C# fence in the concept pages or the README.
+
+To build the site locally: `cd docs && npm ci && npm run build`. `docs/sdk-surface-audit-2026-06-01.md` is an internal audit, not a site page.
 
 ## Pull requests
 

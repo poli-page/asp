@@ -3,6 +3,11 @@ title: Configuration
 description: Bind the SDK and integration options from appsettings.json, environment variables or code, with every default and validation rule.
 ---
 
+import { Code } from '@astrojs/starlight/components';
+import { region } from '../../../region.js';
+import reverseProxy from '@example-app/Snippets/ReverseProxy.cs?raw';
+import configuration from '@example-app/Snippets/Configuration.cs?raw';
+
 `AddPoliPageAspNetCore` reads its settings from `IConfiguration`, from code, or from both. The SDK options sit at the top of the section you pass in, and the integration's own options sit under an `AspNetCore` key inside it.
 
 ## Overloads
@@ -71,46 +76,17 @@ A live-reload story (subscribe to `IOptionsMonitor.OnChange`, swap the inner cli
 
 If your app sits behind nginx, Envoy, an Azure Application Gateway, or an AWS ALB, register the standard ASP.NET Core forwarded-headers middleware first, **before** `app.UseExceptionHandler()`:
 
-```csharp
-using Microsoft.AspNetCore.HttpOverrides;
-
-app.UseForwardedHeaders(new ForwardedHeadersOptions
-{
-    ForwardedHeaders = ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost,
-});
-app.UseExceptionHandler();
-```
+<Code code={region(reverseProxy, 'usings', 'forwarded-headers')} lang="csharp" />
 
 With forwarded headers in the right order, `Request.Scheme` and `Request.Host` (and every absolute URL built from them) are the public-facing ones the client actually hit, not the internal pod-level ones.
 
 ## Example
 
-```csharp
-using PoliPage.AspNetCore;
+<Code code={region(configuration, 'usings', 'pure-code')} lang="csharp" />
 
-// 1. Pure code: no IConfiguration source.
-builder.Services.AddPoliPageAspNetCore(opts =>
-{
-    opts.ApiKey = builder.Configuration["POLI_PAGE_API_KEY"]!;
-    opts.MaxRetries = 3;
-});
-```
+<Code code={region(configuration, 'bind')} lang="csharp" />
 
-```csharp
-// 2. Bind from IConfiguration (the common case).
-builder.Services.AddPoliPageAspNetCore(builder.Configuration.GetSection("PoliPage"));
-```
-
-```csharp
-// 3. Both: the binding first, then a code override.
-builder.Services.AddPoliPageAspNetCore(
-    builder.Configuration.GetSection("PoliPage"),
-    configureClient: opts =>
-    {
-        opts.MaxRetries = 5; // wins over PoliPage:MaxRetries
-        opts.OnRetry = e => Console.WriteLine($"PoliPage retry {e.Attempt}");
-    });
-```
+<Code code={region(configuration, 'bind-then-override')} lang="csharp" />
 
 ```json
 {
