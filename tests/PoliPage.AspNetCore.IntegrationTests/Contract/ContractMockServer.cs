@@ -15,11 +15,12 @@ internal sealed record MockStep(
     byte[] Body,
     string? Fault);
 
-/// <summary>A request the mock received: method, request target (path and query) and headers.</summary>
+/// <summary>A request the mock received: method, request target (path and query), headers and body.</summary>
 internal sealed record RecordedRequest(
     string Method,
     string Target,
-    IReadOnlyDictionary<string, IReadOnlyList<string>> Headers)
+    IReadOnlyDictionary<string, IReadOnlyList<string>> Headers,
+    byte[] Body)
 {
     public IReadOnlyList<string>? Header(string name)
         => Headers.TryGetValue(name, out var values) ? values : null;
@@ -259,11 +260,12 @@ internal sealed class ContractMockServer : IAsyncDisposable
                 values.Add(line[(colon + 1)..].Trim());
             }
 
-            await SkipBodyAsync(headers, cancellationToken).ConfigureAwait(false);
+            var body = await ReadBodyAsync(headers, cancellationToken).ConfigureAwait(false);
             return new RecordedRequest(
                 requestLine[0],
                 requestLine[1],
-                headers.ToDictionary(h => h.Key, h => (IReadOnlyList<string>)h.Value, StringComparer.OrdinalIgnoreCase));
+                headers.ToDictionary(h => h.Key, h => (IReadOnlyList<string>)h.Value, StringComparer.OrdinalIgnoreCase),
+                body);
         }
 
         private async Task<string?> ReadHeadAsync(CancellationToken cancellationToken)
@@ -289,11 +291,12 @@ internal sealed class ContractMockServer : IAsyncDisposable
             }
         }
 
-        private async Task SkipBodyAsync(Dictionary<string, List<string>> headers, CancellationToken cancellationToken)
+        private async Task<byte[]> ReadBodyAsync(Dictionary<string, List<string>> headers, CancellationToken cancellationToken)
         {
             if (headers.TryGetValue("Transfer-Encoding", out var te)
                 && te.Exists(v => v.Contains("chunked", StringComparison.OrdinalIgnoreCase)))
             {
+                var chunks = new List<byte>();
                 while (true)
                 {
                     var sizeLine = await ReadLineAsync(cancellationToken).ConfigureAwait(false);
@@ -305,10 +308,10 @@ internal sealed class ContractMockServer : IAsyncDisposable
                             // Trailers, then the empty line.
                         }
 
-                        return;
+                        return [.. chunks];
                     }
 
-                    await SkipExactlyAsync(size, cancellationToken).ConfigureAwait(false);
+                    chunks.AddRange(await TakeExactlyAsync(size, cancellationToken).ConfigureAwait(false));
                     await ReadLineAsync(cancellationToken).ConfigureAwait(false);
                 }
             }
@@ -316,7 +319,7 @@ internal sealed class ContractMockServer : IAsyncDisposable
             var length = headers.TryGetValue("Content-Length", out var cl)
                 ? int.Parse(cl[0], CultureInfo.InvariantCulture)
                 : 0;
-            await SkipExactlyAsync(length, cancellationToken).ConfigureAwait(false);
+            return await TakeExactlyAsync(length, cancellationToken).ConfigureAwait(false);
         }
 
         private async Task<string> ReadLineAsync(CancellationToken cancellationToken)
@@ -338,7 +341,7 @@ internal sealed class ContractMockServer : IAsyncDisposable
             }
         }
 
-        private async Task SkipExactlyAsync(int length, CancellationToken cancellationToken)
+        private async Task<byte[]> TakeExactlyAsync(int length, CancellationToken cancellationToken)
         {
             while (_pending.Count < length)
             {
@@ -346,7 +349,9 @@ internal sealed class ContractMockServer : IAsyncDisposable
                     throw new InvalidDataException("connection closed mid-body");
             }
 
+            byte[] taken = [.. _pending.Take(length)];
             _pending.RemoveRange(0, length);
+            return taken;
         }
 
         private async Task<bool> FillAsync(CancellationToken cancellationToken)

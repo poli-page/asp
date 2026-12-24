@@ -16,6 +16,10 @@
     <IsAotCompatible Condition="'$(TargetFramework)' != 'net8.0'">true</IsAotCompatible>
     <IsTrimmable>true</IsTrimmable>
     <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>
+
+    <!-- The SDK project (see sdk.pin) is not in the .sln: without this a Release solution build builds it in Debug,
+         for the library and for every project that reaches it through the library. -->
+    <ShouldUnsetParentConfigurationAndPlatform>false</ShouldUnsetParentConfigurationAndPlatform>
   </PropertyGroup>
 
   <PropertyGroup>

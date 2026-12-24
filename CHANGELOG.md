@@ -5,10 +5,14 @@ All notable changes to `PoliPage.AspNetCore` are documented here. Format follows
 ## [Unreleased]
 
 ### Added
+- Example app: `GET /render/preview`, `GET /documents/{id}/proof`, `GET /documents/{id}/verify` and `GET /me`.
 - Example app: the render routes and `POST /documents` read optional `project`, `template` and `name` from the query; `GET /documents/{id}/thumbnails` reads `width` and `format` and answers 400 `INVALID_PARAMETER` on a bad value.
 
 ### Changed
-- Example app: `/` answers the shared Poli Page demo explorer (vendored in `example-app/wwwroot/poli-demo/`), which reads `/demo-manifest.json`: one call per route, each with the handler's own SDK call as its code sample. A test checks every sample against the handler source, the manifest `version` against the pinned `PoliPage` package, and the kit files against `STAMP.json`. `/demo.html` is removed.
+- Between releases the library builds the `PoliPage` SDK from source (0.29.0), at the sdk-csharp commit `sdk.pin` names (was the 0.19.0 package).
+- CI runs the integration cases of the API contract commit that SDK pins (v0.29.0-dev.6), and every case must pass: there is no skip list, and the tests fail without `POLI_CONTRACT`.
+- Example app: its JSON answers write enums and timestamps as the API does (`"orientation": "portrait"`, `2026-09-29T09:45:22.000Z`).
+- Example app: `/` answers the shared Poli Page demo explorer (vendored in `example-app/wwwroot/poli-demo/`), which reads `/demo-manifest.json`: one call per route, each with the handler's own SDK call as its code sample. A test checks every sample against the handler source, the manifest `version` against the pinned `PoliPage` SDK, and the kit files against `STAMP.json`. `/demo.html` is removed.
 - Example app: the default `data.name` of the demo routes is `SDK Demo` (was `PoliPage.AspNetCore`).
 
 ## [0.17.0] - 2026-12-01

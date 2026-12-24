@@ -34,7 +34,7 @@ internal static partial class ImplCaseRunner
         { "status", "location", "contentType", "json", "text", "base64", "requests" };
 
     private static readonly HashSet<string> ExpectedRequestFields = new(StringComparer.Ordinal)
-        { "method", "path", "auth", "idempotencyKey" };
+        { "method", "path", "auth", "idempotencyKey", "json" };
 
     [GeneratedRegex("^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$", RegexOptions.CultureInvariant)]
     private static partial Regex LowercaseUuidV4();
@@ -217,6 +217,9 @@ internal static partial class ImplCaseRunner
             var path = expected["path"]?.GetValue<string>();
             if (path is not null && !string.Equals(path, actual.Target, StringComparison.Ordinal))
                 problems.Add($"{label}.path: expected {path}, got {actual.Target}");
+
+            if (expected.ContainsKey("json"))
+                JsonDiff($"{label}.json", expected["json"], JsonNode.Parse(actual.Body), problems);
 
             var authorization = actual.Header("Authorization");
             switch (expected["auth"]?.GetValue<string>())

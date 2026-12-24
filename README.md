@@ -387,11 +387,13 @@ The full documentation is at <https://poli-page.github.io/asp/>:
 
 The package shares its major.minor with the Poli Page API and requires the `PoliPage` SDK of the same minor (see [Versions](CONTRIBUTING.md#versions)). It follows .NET's own LTS window. Non-LTS runtimes (9, 11) are best-effort but not in the CI matrix.
 
+The table describes the published packages. On `main`, between releases, the library builds the SDK from source, at the [sdk-csharp](https://github.com/poli-page/sdk-csharp) commit `sdk.pin` names.
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-**Contract tests.** `tests/PoliPage.AspNetCore.IntegrationTests/Contract` runs the integration cases (`impl.*`) of the [Poli Page API contract](https://github.com/poli-page/api-contract) against the example app, with its SDK pointed at a local mock server. CI runs them on every leg against the pinned contract (`poli-page/api-contract` action, v1.3.0). Locally: `POLI_CONTRACT=<path to contract.json> dotnet test tests/PoliPage.AspNetCore.IntegrationTests --filter "Category!=Integration"`; without `POLI_CONTRACT` they are skipped. `tests/contract-skip.json` lists the cases allowed to fail, each with its reason.
+**Contract tests.** `tests/PoliPage.AspNetCore.IntegrationTests/Contract` runs the integration cases (`impl.*`) of the [Poli Page API contract](https://github.com/poli-page/api-contract) against the example app, with its SDK pointed at a local mock server; every case must pass. CI downloads the commit `api-contract.pin` names and runs them on every leg. Locally: `POLI_CONTRACT=<path to contract.json> dotnet test tests/PoliPage.AspNetCore.IntegrationTests --filter "Category!=Integration"`; without `POLI_CONTRACT` they fail.
 
 ## License
 
