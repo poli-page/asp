@@ -20,8 +20,9 @@ import { PROFILES } from './src/preset/profiles.js';
 // shared CSS path (`@preset/styles/poli-page.css`).
 const presetRoot = fileURLToPath(new URL('./src/preset', import.meta.url));
 
-// The concept pages show C# from the example app, where the build compiles it:
-// `@example-app/Snippets/<File>.cs?raw`, cut to a `#region` by src/region.js.
+// The concept, getting started and production pages show C# from the example app,
+// where the build compiles it: `@example-app/Snippets/<File>.cs?raw`, cut to a
+// `#region` by src/region.js.
 const exampleAppRoot = fileURLToPath(new URL('../example-app', import.meta.url));
 
 // This site has no home page (`/` redirects to the Install page, see

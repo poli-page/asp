@@ -1,5 +1,5 @@
-// The lines of a C# snippet file (example-app/Snippets/) that sit between
-// `#region <name>` and its `#endregion`, for the pages to show.
+// The lines of a C# file of example-app/ that sit between `#region <name>` and
+// its `#endregion`, for the pages to show.
 
 const OPEN = /^\s*#region\s+(\S+)/;
 const CLOSE = /^\s*#endregion\b/;

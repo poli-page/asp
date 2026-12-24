@@ -13,6 +13,8 @@ The public API of `PoliPage.AspNetCore` is small: one registration extension, tw
 - `IServiceCollection AddPoliPageAspNetCore(this IServiceCollection services, IConfiguration configuration, Action<PoliPageAspNetCoreOptions>? configureAspNetCore = null)`
 - `IServiceCollection AddPoliPageAspNetCore(this IServiceCollection services, IConfiguration configuration, Action<PoliPageClientOptions> configureClient, Action<PoliPageAspNetCoreOptions>? configureAspNetCore = null)`
 
+Behavior:
+
 - With an `IConfiguration`, the SDK options bind from the section's top-level keys and `PoliPageAspNetCoreOptions` from its `AspNetCore` child. A callback runs after the binding.
 - Every argument is null-checked (`ArgumentNullException`).
 - It registers the SDK's `AddPoliPage` unless a `PoliPageClient` is already registered, and registers nothing a second time on a repeated call.
@@ -40,6 +42,8 @@ The public API of `PoliPage.AspNetCore` is small: one registration extension, tw
 - `IResult Preview(string html)`
 - `IResult DocumentRedirect(string presignedUrl)`
 
+Behavior:
+
 - `Pdf` and `PdfStream` write `application/pdf`, the `Content-Disposition` when `filename` is set (`attachment`, or `inline` with `inline: true`), `Cache-Control` from `DefaultCacheControl` and `X-Content-Type-Options: nosniff` when `SetNoSniffHeader` is on. `PdfStream` copies the stream to the body and disposes it.
 - `Preview` writes `text/html; charset=utf-8` with the same cache and nosniff headers. It does not escape or sanitize the HTML.
 - `DocumentRedirect` answers `302` with `Location` set to the URL.
@@ -53,6 +57,8 @@ The public API of `PoliPage.AspNetCore` is small: one registration extension, tw
 - `FileStreamResult PdfStream(Stream pdfStream, string? filename = null, bool inline = false)`
 - `ContentResult Preview(string html)`
 - `RedirectResult DocumentRedirect(string presignedUrl)`
+
+Behavior:
 
 - `Pdf` and `PdfStream` return MVC file results with `application/pdf`. `filename` becomes `FileDownloadName` after control characters are stripped. With `inline: true`, `FileDownloadName` stays empty and the result writes `Content-Disposition: inline` with the filename instead.
 - `Preview` returns a `ContentResult` with `text/html; charset=utf-8` and status 200.
