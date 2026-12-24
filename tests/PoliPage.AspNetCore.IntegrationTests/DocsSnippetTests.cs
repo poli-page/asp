@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using MyApp.Tests;
 using PoliPage.AspNetCore.IntegrationTests.Fixtures;
 
 namespace PoliPage.AspNetCore.IntegrationTests;
@@ -13,17 +14,21 @@ namespace PoliPage.AspNetCore.IntegrationTests;
 // file or a region that is not there is caught here.
 public partial class DocsSnippetTests
 {
-    private const string Concepts = "docs/src/content/docs/concepts/";
+    private const string Content = "docs/src/content/docs/";
 
     // Shell commands, project files, settings, HTTP headers, JSON answers and env files.
     private static readonly string[] OtherLanguages = ["", "bash", "http", "json", "xml"];
 
     private static readonly string[] SitePages =
-        [.. Directory.EnumerateFiles(Path.Combine(RepositoryFiles.Root, Concepts), "*.mdx")
-            .Select(file => Concepts + Path.GetFileName(file))
+        [.. Directory.EnumerateFiles(Path.Combine(RepositoryFiles.Root, Content), "*.mdx", SearchOption.AllDirectories)
+            .Select(file => Path.GetRelativePath(RepositoryFiles.Root, file).Replace('\\', '/'))
             .Order(StringComparer.Ordinal)];
 
-    public static TheoryData<string> DocsPages() => new(SitePages);
+    // The sections whose pages show C#. The reference lists signatures, and support/ imports files.
+    private static readonly string[] SnippetSections = ["concepts/", "getting-started/", "production/"];
+
+    public static TheoryData<string> SnippetPages() => new(SitePages.Where(page =>
+        SnippetSections.Any(section => page.StartsWith(Content + section, StringComparison.Ordinal))));
 
     public static TheoryData<string> Pages() => new([.. SitePages, "README.md"]);
 
@@ -37,7 +42,7 @@ public partial class DocsSnippetTests
     }
 
     [Theory]
-    [MemberData(nameof(DocsPages))]
+    [MemberData(nameof(SnippetPages))]
     public void Docs_page_shows_the_regions_it_imports(string page)
     {
         var source = Read(page);
@@ -94,6 +99,21 @@ public partial class DocsSnippetTests
         endpoint.Metadata.GetOrderedMetadata<IProducesResponseTypeMetadata>()
             .Should().ContainSingle(response => response.StatusCode == StatusCodes.Status200OK)
             .Which.ContentTypes.Should().Equal("application/pdf");
+    }
+
+    [Fact]
+    public async Task Handler_off_factory_leaves_the_error_to_the_app()
+    {
+        using var factory = new HandlerOffFactory();
+        factory.Stub.SetException(new PoliPageValidationException(
+            PoliPageErrorCode.ValidationError, 422, "missing field"));
+        using var client = factory.CreateClient();
+
+        var response = await client.GetAsync("/invoices/INV-42.pdf");
+
+        // The example app's own UseExceptionHandler() answers, not the Poli Page handler.
+        response.StatusCode.Should().Be(HttpStatusCode.InternalServerError);
+        response.Content.Headers.ContentType?.MediaType.Should().Be("application/problem+json");
     }
 
     private static string Read(string file) => File.ReadAllText(Path.Combine(RepositoryFiles.Root, file));

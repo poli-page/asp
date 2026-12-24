@@ -26,7 +26,7 @@ internal static class Wiring
         app.UseStatusCodePages();            // optional but recommended for 4xx without a body
 
         app.MapPoliPageSmokeTest()
-           .RequireAuthorization("Operator");// or .AllowAnonymous() — see "Smoke testing"
+           .RequireAuthorization("Operator"); // or .AllowAnonymous()
 
         app.MapControllers();
 

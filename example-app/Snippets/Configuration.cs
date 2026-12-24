@@ -40,6 +40,20 @@ internal static class Configuration
         #endregion
     }
 
+    public static void Hooks(WebApplicationBuilder builder)
+    {
+        #region hooks
+        builder.Services.AddPoliPageAspNetCore(
+            builder.Configuration.GetSection("PoliPage"),
+            configureClient: opts =>
+            {
+                opts.OnRetry = e => Console.WriteLine($"PoliPage retry {e.Attempt} after {e.Delay}: {e.Reason}");
+                opts.OnError = ex => Console.Error.WriteLine($"PoliPage failure: {ex.Message}");
+                opts.OnResponse = e => Console.WriteLine($"PoliPage {e.Status} in {e.DurationMs} ms (request id {e.RequestId})");
+            });
+        #endregion
+    }
+
     public static void WithoutErrorHandler(WebApplicationBuilder builder)
     {
         #region without-error-handler

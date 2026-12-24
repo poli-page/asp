@@ -3,6 +3,11 @@ title: Errors
 description: How a PoliPageException reaches your clients, the JSON body and status each error carries, and how to turn the handler off.
 ---
 
+import { Code } from '@astrojs/starlight/components';
+import { region } from '../../../region.js';
+import configuration from '@example-app/Snippets/Configuration.cs?raw';
+import errorHandling from '@example-app/Snippets/ErrorHandling.cs?raw';
+
 `AddPoliPageAspNetCore` turns on an error handler by default. Every `PoliPageException` that leaves an endpoint, controller or middleware is answered with the SDK's `ToPayload()` as JSON, so a client reads Poli Page errors the same way whatever the backend.
 
 ## The error
@@ -55,50 +60,13 @@ To answer one error family differently, catch it in the endpoint; everything els
 
 ## Example
 
-```csharp
-using PoliPage;
-using PoliPage.AspNetCore;
-using PoliPage.AspNetCore.Results;
+Keep the handler and answer one error family yourself:
 
-// Keep the handler and answer one error family yourself.
-app.MapGet("/invoices/{id}.pdf", async (
-    string id,
-    PoliPageClient poliPage,
-    CancellationToken ct) =>
-{
-    try
-    {
-        var pdf = await poliPage.Render.PdfAsync(
-            new RenderInput
-            {
-                Project = "billing",
-                Template = "invoice",
-                Data = new Dictionary<string, object> { ["invoiceNumber"] = id },
-            },
-            cancellationToken: ct);
-        return PoliPageResults.Pdf(pdf, "invoice.pdf");
-    }
-    catch (PoliPageValidationException ex)
-    {
-        // Validation message useful to surface back to the user.
-        return Results.ValidationProblem(new Dictionary<string, string[]>
-        {
-            ["template"] = new[] { ex.Message },
-        });
-    }
-    catch (PoliPageRateLimitException)
-    {
-        return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
-    }
-});
-```
+<Code code={region(errorHandling, 'usings', 'endpoint')} lang="csharp" />
 
-```csharp
-// Or turn the handler off and handle every PoliPageException yourself.
-builder.Services.AddPoliPageAspNetCore(
-    builder.Configuration.GetSection("PoliPage"),
-    aspnet => aspnet.RegisterExceptionHandler = false);
-```
+Or turn the handler off and handle every `PoliPageException` yourself:
+
+<Code code={region(configuration, 'usings', 'without-error-handler')} lang="csharp" />
 
 ## See also
 

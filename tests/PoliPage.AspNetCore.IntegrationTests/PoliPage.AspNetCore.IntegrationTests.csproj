@@ -4,7 +4,8 @@
          contract tests against the example app on its own runtime. -->
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
-    <NoWarn>$(NoWarn);CS1591;CA1707;IDE1006</NoWarn>
+    <!-- IL2026/IL3050: tests are never trimmed, and the Testing page reads JSON as users write it. -->
+    <NoWarn>$(NoWarn);CS1591;CA1707;IDE1006;IL2026;IL3050</NoWarn>
   </PropertyGroup>
 
   <!-- The contract's own check of a repository (check-consumer.py), at the commit api-contract.pin
@@ -26,8 +27,8 @@
 
   <ItemGroup>
     <Compile Include="../PoliPage.AspNetCore.Tests/Fixtures/TestKeys.cs" Link="Fixtures/TestKeys.cs" />
-    <!-- The library's own key grammar, so the sandbox-key check cannot drift from it. -->
-    <Compile Include="../../src/PoliPage.AspNetCore/Internal/ApiKeyFormat.cs" Link="Internal/ApiKeyFormat.cs" />
+    <!-- The test code docs/…/production/testing.mdx shows, SandboxFactAttribute included. -->
+    <Compile Include="../../example-app/Snippets/Testing/*.cs" Link="Snippets/%(Filename).cs" />
   </ItemGroup>
 
   <ItemGroup>
