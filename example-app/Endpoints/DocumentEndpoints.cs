@@ -29,7 +29,7 @@ internal static class DocumentEndpoints
             DemoInput.FromQuery(httpContext.Request),
             cancellationToken: httpContext.RequestAborted);
 
-        // The descriptor's fields, plus the `id` the demo kit keeps to unlock Get, Preview, Thumbnails and Delete.
+        // The descriptor's fields, plus the `id` the demo kit keeps to unlock the calls that need a stored document.
         var json = httpContext.RequestServices.GetRequiredService<IOptions<JsonOptions>>().Value.SerializerOptions;
         var payload = JsonSerializer.SerializeToNode(descriptor, json)!.AsObject();
         payload["id"] = descriptor.DocumentId;
