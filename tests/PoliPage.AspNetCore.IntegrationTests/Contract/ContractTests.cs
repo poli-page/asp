@@ -1,4 +1,6 @@
 using System.Collections.Concurrent;
+using System.Text.Json.Nodes;
+using PoliPage.AspNetCore.IntegrationTests.Fixtures;
 using Xunit.Abstractions;
 using Xunit.Sdk;
 
@@ -12,6 +14,9 @@ namespace PoliPage.AspNetCore.IntegrationTests.Contract;
 // answers the case's responses in order and records each request (ImplCaseRunner). The SDK keeps
 // its default retry settings. The last test fails unless every impl case passed, so none can
 // drop out of a green run.
+//
+// The example app's demo manifest is compared with `implDemo`, both ways, by the contract's own
+// check-consumer.py (ManifestCheck).
 //
 // Locally: `POLI_CONTRACT=/path/to/contract.json dotnet test`.
 
@@ -58,6 +63,40 @@ public sealed class ContractTests(WebApplicationFactory<Program> factory)
     {
         var problems = ContractFile.Current.Problems;
         Assert.True(problems.Count == 0, string.Join("\n", problems));
+    }
+
+    [Fact]
+    public async Task Demo_manifest_lists_the_contract_demo_routes()
+    {
+        var (exitCode, output) = await ManifestCheck.RunAsync(RepositoryFiles.DemoManifest);
+
+        Assert.True(exitCode == 0, output);
+    }
+
+    [Fact]
+    public async Task An_extra_demo_route_fails_the_manifest_check()
+    {
+        var manifest = JsonNode.Parse(await File.ReadAllTextAsync(RepositoryFiles.DemoManifest))!;
+        manifest["calls"]!.AsArray().Add((JsonNode)new JsonObject
+        {
+            ["call"] = "Render.PdfAsync",
+            ["method"] = "GET",
+            ["route"] = "/render/extra",
+        });
+        var file = Path.GetTempFileName();
+        try
+        {
+            await File.WriteAllTextAsync(file, manifest.ToJsonString());
+
+            var (exitCode, output) = await ManifestCheck.RunAsync(file);
+
+            Assert.Equal(1, exitCode);
+            Assert.Contains("not in the contract: Render.PdfAsync GET /render/extra", output, StringComparison.Ordinal);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
     }
 
     [Theory]

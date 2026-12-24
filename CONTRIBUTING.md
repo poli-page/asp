@@ -52,6 +52,8 @@ POLI_CONTRACT=/tmp/contract.json dotnet test tests/PoliPage.AspNetCore.Integrati
 
 Every `impl.*` case must pass: there is no skip list, and without `POLI_CONTRACT` the contract tests fail.
 
+The same tests compare `example-app/wwwroot/demo-manifest.json` with the contract's demo routes (`implDemo`), both ways, with the contract's `check-consumer.py`. The build downloads it from the pinned commit; running it needs Python 3.9 or later (`python3`, or `python` on Windows).
+
 ## Lint, build, pack
 
 ```bash
