@@ -25,6 +25,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The test code the Testing page shows: the integration tests compile and run it. -->
+    <Compile Remove="Snippets/Testing/**" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\src\PoliPage.AspNetCore\PoliPage.AspNetCore.csproj" />
   </ItemGroup>
 

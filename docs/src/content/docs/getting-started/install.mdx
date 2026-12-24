@@ -3,6 +3,10 @@ title: Install
 description: Install PoliPage.AspNetCore from NuGet, set your API key and register AddPoliPageAspNetCore in Program.cs.
 ---
 
+import { Code } from '@astrojs/starlight/components';
+import { region } from '../../../region.js';
+import wiring from '@example-app/Snippets/Wiring.cs?raw';
+
 The ASP.NET Core integration ships as the `PoliPage.AspNetCore` package on NuGet. It wraps the Poli Page .NET SDK, `PoliPage`, which NuGet installs with it, so you add one package and register it once in `Program.cs`.
 
 ## Requirements
@@ -59,23 +63,7 @@ To check the wiring after a deployment, map the smoke endpoint with `app.MapPoli
 
 ## Example
 
-```csharp
-using PoliPage.AspNetCore;
-
-var builder = WebApplication.CreateBuilder(args);
-
-builder.Services.AddPoliPageAspNetCore(builder.Configuration.GetSection("PoliPage"));
-
-var app = builder.Build();
-
-app.UseExceptionHandler();           // for your other exceptions; Poli Page errors don't need it
-app.UseStatusCodePages();            // optional but recommended for 4xx without a body
-
-app.MapPoliPageSmokeTest()
-   .RequireAuthorization("Operator"); // or .AllowAnonymous()
-
-app.Run();
-```
+<Code code={region(wiring, 'usings', 'program')} lang="csharp" />
 
 ## See also
 

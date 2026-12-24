@@ -14,7 +14,10 @@ All notable changes to `PoliPage.AspNetCore` are documented here. Format follows
 - Example app: its JSON answers write enums and timestamps as the API does (`"orientation": "portrait"`, `2026-09-29T09:45:22.000Z`).
 - Example app: `/` answers the shared Poli Page demo explorer (vendored in `example-app/wwwroot/poli-demo/`), which reads `/demo-manifest.json`: the demo page's calls, each with the handler's own SDK call as its code sample. A test checks every sample against the handler source, the manifest `version` against the pinned `PoliPage` SDK, and the kit files against `STAMP.json`. `/demo.html` is removed. The contract tests compare its calls with the API contract's demo routes, both ways (this needs Python 3.9 or later), and it now lists `GET /render/preview`, `GET /me`, `GET /documents/{id}/proof` and `GET /documents/{id}/verify`.
 - Example app: the default `data.name` of the demo routes is `SDK Demo` (was `PoliPage.AspNetCore`).
-- Docs: the C# on the concept pages is embedded from `example-app/Snippets/`, where the example app's build compiles it, and the README links to those files instead of repeating the code. The README and the Minimal APIs page list the example app's routes, and the contract tests fail when a demo route is missing from either.
+- Docs: the C# on the concept, getting started and production pages is embedded from `example-app/`, where the build compiles it (the Testing page's examples also run as tests), and the README links to the snippet files instead of repeating the code. The API reference lists its signatures as inline code. The README and the Minimal APIs page list the example app's routes, and the contract tests fail when a demo route is missing from either.
+
+### Fixed
+- Docs: the Testing page's examples now work as written: the test factory sets a placeholder API key (the host did not start without one), and `HandlerOffFactory` turns the error handler off with `UseSetting` (`ConfigureAppConfiguration` came too late, so the handler stayed on).
 
 ## [0.17.0] - 2026-12-01
 

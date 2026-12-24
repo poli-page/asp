@@ -1,3 +1,4 @@
+using MyApp.Tests;
 using PoliPage.AspNetCore.Tests.Fixtures;
 
 namespace PoliPage.AspNetCore.IntegrationTests;

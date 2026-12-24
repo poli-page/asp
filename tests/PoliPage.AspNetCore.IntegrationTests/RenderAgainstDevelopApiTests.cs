@@ -1,31 +1,19 @@
 using System.Text.Json;
+using MyApp.Tests;
 
 namespace PoliPage.AspNetCore.IntegrationTests;
 
 // Round-trips the example-app against the live API. Tagged Category=Integration so
 // CI / dotnet test runs that filter on "Category!=Integration" skip them by default.
 // [SandboxFact] also reports each test as skipped unless POLI_PAGE_API_KEY is a well-formed
-// sandbox key.
+// sandbox key. The smoke endpoint's round trip is the one the Testing page shows
+// (example-app/Snippets/Testing/SmokeEndpointTests.cs).
 [Trait("Category", "Integration")]
 public class RenderAgainstDevelopApiTests : IClassFixture<WebApplicationFactory<Program>>
 {
     private readonly WebApplicationFactory<Program> _factory;
 
     public RenderAgainstDevelopApiTests(WebApplicationFactory<Program> factory) => _factory = factory;
-
-    [SandboxFact]
-    public async Task Smoke_endpoint_round_trips_against_develop()
-    {
-        using var client = _factory.CreateClient();
-        var response = await client.GetAsync("/poli-page/smoke");
-
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-        response.Content.Headers.ContentType?.MediaType.Should().Be("application/pdf");
-
-        var bytes = await response.Content.ReadAsByteArrayAsync();
-        bytes.Should().StartWith("%PDF-"u8.ToArray());
-        bytes.Length.Should().BeGreaterThan(1024);
-    }
 
     [SandboxFact]
     public async Task Render_pdf_endpoint_round_trips_against_develop()

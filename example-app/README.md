@@ -74,7 +74,7 @@ curl -o ada.pdf "http://localhost:5044/render/pdf?name=Ada"
 
 ## Snippets
 
-`Snippets/*.cs` holds the C# the docs show: each concept page embeds named `#region`s of these files, and the repository README links to them. They are compiled with the example app, so a snippet that stops compiling fails the build, but nothing calls them: they add no route. `DocsSnippetTests` fails when a page carries an inline C# fence, imports a file or a region that does not exist, or when the README links to a missing file. To change what a page shows, change the region here.
+`Snippets/` holds the C# the docs show: the concept, getting started and production pages embed named `#region`s of these files (the Testing page also one of `Program.cs`), and the repository README links to them. `Snippets/*.cs` is compiled with the example app, so a snippet that stops compiling fails the build, but nothing calls them: they add no route. `Snippets/Testing/*.cs` is the test code of the Testing page: the integration test project compiles and runs it. `DocsSnippetTests` fails when a page carries an inline C# fence, imports a file or a region that does not exist, or when the README links to a missing file. To change what a page shows, change the region here.
 
 ## Architecture notes
 

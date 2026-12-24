@@ -3,6 +3,11 @@ title: Quick start
 description: Render a PDF from a Minimal API endpoint or an MVC controller and return it with the right headers.
 ---
 
+import { Code } from '@astrojs/starlight/components';
+import { region } from '../../../region.js';
+import invoiceEndpoint from '@example-app/Snippets/InvoiceEndpoint.cs?raw';
+import reportsController from '@example-app/Snippets/ReportsController.cs?raw';
+
 Once `AddPoliPageAspNetCore` is registered, a route injects the `PoliPageClient`, renders a template, and hands the bytes to a response helper. The helper sets the PDF headers, so you return a PDF the same way you return JSON or a view.
 
 ## Register the package
@@ -19,51 +24,13 @@ Inject `PoliPageClient` and `PoliPageResponseFactory`, and return `responses.Pdf
 
 ## Example
 
-```csharp
-using Microsoft.AspNetCore.Mvc;
-using PoliPage;
-using PoliPage.AspNetCore;
-using PoliPage.AspNetCore.Results;
+A Minimal API endpoint:
 
-// Minimal API
-app.MapGet("/invoices/{id}.pdf", async (
-    string id,
-    PoliPageClient poliPage,
-    CancellationToken cancellationToken) =>
-{
-    var pdf = await poliPage.Render.PdfAsync(
-        new RenderInput
-        {
-            Project = "billing",
-            Template = "invoice",
-            Data = new Dictionary<string, object> { ["invoiceNumber"] = id },
-        },
-        cancellationToken: cancellationToken);
+<Code code={region(invoiceEndpoint, 'usings', 'endpoint')} lang="csharp" />
 
-    return PoliPageResults.Pdf(pdf, $"invoice-{id}.pdf");
-});
+An MVC controller:
 
-// MVC controller
-public class InvoicesController(
-    PoliPageClient poliPage,
-    PoliPageResponseFactory responses) : ControllerBase
-{
-    [HttpGet("invoices/{id}.pdf")]
-    public async Task<IActionResult> Show(string id, CancellationToken cancellationToken)
-    {
-        var pdf = await poliPage.Render.PdfAsync(
-            new RenderInput
-            {
-                Project = "billing",
-                Template = "invoice",
-                Data = new Dictionary<string, object> { ["invoiceNumber"] = id },
-            },
-            cancellationToken: cancellationToken);
-
-        return responses.Pdf(pdf, $"invoice-{id}.pdf");
-    }
-}
-```
+<Code code={region(reportsController, 'usings', 'controller')} lang="csharp" />
 
 ## See also
 

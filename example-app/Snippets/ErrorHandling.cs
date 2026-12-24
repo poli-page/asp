@@ -1,11 +1,14 @@
+#region usings
 using System.Globalization;
 using PoliPage;
 using PoliPage.AspNetCore.Results;
+#endregion
 
 namespace MyApp;
 
 internal static class ErrorHandling
 {
+    #region handler
     public static async Task<IResult> RenderAsync(
         PoliPageClient poliPage,
         RenderInput input,
@@ -35,4 +38,5 @@ internal static class ErrorHandling
         }
         #endregion
     }
+    #endregion
 }
