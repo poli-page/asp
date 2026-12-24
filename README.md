@@ -63,9 +63,7 @@ Add your API key to `appsettings.json` (or environment variables — see [Config
 }
 ```
 
-Wire the integration in `Program.cs`:
-
-The wiring is in [`Wiring.cs`](https://github.com/poli-page/asp/blob/main/example-app/Snippets/Wiring.cs) (regions `usings` and `program`), compiled with the example app.
+Wire the integration in `Program.cs` as in [`Wiring.cs`](https://github.com/poli-page/asp/blob/main/example-app/Snippets/Wiring.cs) (regions `usings` and `program`), compiled with the example app.
 
 `AddPoliPageAspNetCore` also calls `services.AddProblemDetails()` (turn it off with `AddProblemDetailsService = false`), which a bare `app.UseExceptionHandler()` needs for the app's other exceptions.
 
@@ -83,7 +81,7 @@ The two surfaces are equivalent: both set `Content-Type: application/pdf`, RFC 5
 
 ### Smoke test the wiring
 
-`app.MapPoliPageSmokeTest()` registers `GET /poli-page/smoke` against the well-known `getting-started/welcome` template — use it once after deployment to confirm credentials and network reachability:
+`app.MapPoliPageSmokeTest()` registers `GET /poli-page/smoke` against the well-known `getting-started/welcome` template — use it once after deployment to confirm credentials and network reachability.
 
 [`MinimalApis.cs`](https://github.com/poli-page/asp/blob/main/example-app/Snippets/MinimalApis.cs) (region `smoke-operator`) maps it behind the `Operator` policy. Then call it:
 
@@ -173,9 +171,7 @@ A live-reload story (subscribe to `IOptionsMonitor.OnChange`, swap the inner cli
 
 ### Behind a reverse proxy
 
-If your app sits behind nginx, Envoy, an Azure Application Gateway, or an AWS ALB, register the standard ASP.NET Core forwarded-headers middleware first, **before** `app.UseExceptionHandler()`:
-
-The calls are in [`ReverseProxy.cs`](https://github.com/poli-page/asp/blob/main/example-app/Snippets/ReverseProxy.cs) (region `forwarded-headers`).
+If your app sits behind nginx, Envoy, an Azure Application Gateway, or an AWS ALB, register the standard ASP.NET Core forwarded-headers middleware first, **before** `app.UseExceptionHandler()`, as in [`ReverseProxy.cs`](https://github.com/poli-page/asp/blob/main/example-app/Snippets/ReverseProxy.cs) (region `forwarded-headers`).
 
 With forwarded-headers in the right order, `Request.Scheme` and `Request.Host` (and every absolute URL built from them) are the public-facing ones the client actually hit, not the internal pod-level ones.
 
@@ -233,7 +229,7 @@ The SDK's exception types and the statuses they usually carry:
 | `PoliPageInvalidResponseException` | 502 (the exception's own `StatusCode` keeps the 2xx) | `invalid_response`: a 2xx whose body is not JSON, usually from a proxy |
 | `PoliPageException` | the API's status; 504 for `timeout`; 500 when none, as for `io_error` (`RenderToFileAsync` cannot write the file) | any other code |
 
-To answer one error family differently, catch it in the endpoint; everything else still goes to the handler:
+To answer one error family differently, catch it in the endpoint; everything else still goes to the handler.
 
 [`ErrorHandling.cs`](https://github.com/poli-page/asp/blob/main/example-app/Snippets/ErrorHandling.cs) (region `catch`) answers a validation error with a problem document and a rate limit with `503` and `Retry-After`.
 

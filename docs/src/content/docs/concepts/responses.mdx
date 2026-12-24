@@ -68,13 +68,13 @@ Content-Disposition: attachment; filename="say \"hi\".pdf"; filename*=UTF-8''say
 
 Before that, control characters (C0 including TAB/CR/LF, DEL, C1) are stripped from the filename — the framework helper would otherwise keep them as `_` in the fallback and as `%0D%0A`-style escapes in `filename*`. A filename made only of control characters is rejected with an `ArgumentException`, like an empty one. You do not call any of this directly — it runs whenever you pass `filename:` to `PoliPageResults.Pdf` / `PdfStream` or `PoliPageResponseFactory.Pdf` / `PdfStream`.
 
-## OpenAPI metadata is automatic
+## OpenAPI metadata
 
-Every `IResult` returned by `PoliPageResults` also implements `IEndpointMetadataProvider` (.NET 9+). That means `Microsoft.AspNetCore.OpenApi` and Swashbuckle discover the response shape automatically — you don't need to chain `.Produces("application/pdf", 200)` on every endpoint.
+ASP.NET Core reads metadata from a handler's declared return type, and every `PoliPageResults` factory is declared to return `IResult`. So `Microsoft.AspNetCore.OpenApi` and Swashbuckle do not discover the response by themselves: declare it on the endpoint.
 
 <Code code={region(responses, 'openapi-metadata')} lang="csharp" />
 
-You can still add `.Produces<T>(...)` / `.ProducesProblem(...)` to document additional statuses or refine the schema. The auto-metadata is additive.
+Add more `.Produces<T>(...)` / `.ProducesProblem(...)` calls to document additional statuses.
 
 For the MVC surface, `[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(FileContentResult))]` on the action method is the equivalent. ASP.NET Core does not infer this from a `FileContentResult` return type.
 

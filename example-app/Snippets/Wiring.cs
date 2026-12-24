@@ -15,6 +15,10 @@ internal static class Wiring
         // AddPoliPageAspNetCore also turns on the Poli Page error handler: a PoliPageException is
         // answered with its ToPayload() body and status (see "Errors").
         builder.Services.AddControllers();
+        // The app also needs its own authentication scheme (AddAuthentication): the policy needs a
+        // signed-in user.
+        builder.Services.AddAuthorizationBuilder()
+            .AddPolicy("Operator", policy => policy.RequireRole("Operator"));
 
         var app = builder.Build();
 

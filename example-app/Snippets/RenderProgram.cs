@@ -21,6 +21,11 @@ internal static class RenderProgram
                 limiter.Window = TimeSpan.FromMinutes(1);
                 limiter.QueueLimit = 0;
             }));
+        // The app also needs its own authentication scheme (AddAuthentication): both policies need
+        // a signed-in user.
+        builder.Services.AddAuthorizationBuilder()
+            .AddPolicy("Renderer", policy => policy.RequireAuthenticatedUser())
+            .AddPolicy("Operator", policy => policy.RequireRole("Operator"));
 
         var app = builder.Build();
         app.UseRateLimiter();

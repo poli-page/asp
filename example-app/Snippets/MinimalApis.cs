@@ -15,9 +15,9 @@ internal static class MinimalApis
         render.MapGet("/invoices/{id}.pdf", DownloadInvoiceAsync)
             .WithName("DownloadInvoice")
             .WithSummary("Download an invoice as a PDF.")
+            .Produces<byte[]>(StatusCodes.Status200OK, "application/pdf")
             .Produces<PoliPageErrorPayload>(StatusCodes.Status404NotFound, "application/json")
             .Produces<PoliPageErrorPayload>(StatusCodes.Status429TooManyRequests, "application/json");
-        //  ^ no .Produces(...) for the 200 — auto-discovered.
         #endregion
     }
 

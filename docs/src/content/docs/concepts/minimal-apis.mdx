@@ -37,7 +37,7 @@ When an endpoint can return either content or an error, declare a `Results<...>`
 
 ## OpenAPI annotations
 
-The 200 + `application/pdf` content type is contributed automatically by `PoliPageResults.Pdf`/`PdfStream` via `IEndpointMetadataProvider` (.NET 9+) — `Microsoft.AspNetCore.OpenApi` and Swashbuckle pick it up without you writing `.Produces(...)`:
+`PoliPageResults` factories are declared to return `IResult`, so ASP.NET Core reads no OpenAPI metadata from them. Declare the 200 `application/pdf` response with `.Produces<byte[]>(...)`, next to the errors, for `Microsoft.AspNetCore.OpenApi` and Swashbuckle to list it:
 
 <Code code={region(minimalApis, 'openapi')} lang="csharp" />
 

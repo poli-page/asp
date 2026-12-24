@@ -1,4 +1,9 @@
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Metadata;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 using PoliPage.AspNetCore.IntegrationTests.Fixtures;
 
 namespace PoliPage.AspNetCore.IntegrationTests;
@@ -14,13 +19,9 @@ public partial class DocsSnippetTests
     private static readonly string[] OtherLanguages = ["", "bash", "http", "json", "xml"];
 
     private static readonly string[] SitePages =
-    [
-        Concepts + "client-access.mdx",
-        Concepts + "configuration.mdx",
-        Concepts + "minimal-apis.mdx",
-        Concepts + "responses.mdx",
-        Concepts + "streaming.mdx",
-    ];
+        [.. Directory.EnumerateFiles(Path.Combine(RepositoryFiles.Root, Concepts), "*.mdx")
+            .Select(file => Concepts + Path.GetFileName(file))
+            .Order(StringComparer.Ordinal)];
 
     public static TheoryData<string> DocsPages() => new(SitePages);
 
@@ -52,22 +53,52 @@ public partial class DocsSnippetTests
             var file = imports[match.Groups["name"].Value];
             foreach (Capture region in match.Groups["region"].Captures)
             {
-                file.Should().MatchRegex($@"#region {Regex.Escape(region.Value)}\r?\n");
+                file.Should().MatchRegex(RegionOpening(region.Value));
             }
         }
     }
 
     [Fact]
-    public void Readme_links_to_snippet_files_that_exist()
+    public void Readme_links_to_snippet_files_and_regions_that_exist()
     {
-        var files = ReadmeLink().Matches(Read("README.md")).Select(match => match.Groups["file"].Value).ToList();
+        var links = Read("README.md").Split('\n')
+            .SelectMany(line => ReadmeLink().Matches(line).Select(link => (
+                File: link.Groups["file"].Value,
+                Regions: ReadmeRegions().Matches(line)
+                    .SelectMany(match => match.Groups["region"].Captures.Select(region => region.Value)))))
+            .ToList();
 
-        files.Should().NotBeEmpty();
-        files.Where(file => !File.Exists(Path.Combine(RepositoryFiles.Root, "example-app", file)))
-            .Should().BeEmpty();
+        links.Should().NotBeEmpty();
+        foreach (var (file, regions) in links)
+        {
+            regions.Should().NotBeEmpty($"the README names the regions of {file} to read");
+            var source = Read("example-app/" + file);
+            foreach (var region in regions)
+            {
+                source.Should().MatchRegex(RegionOpening(region));
+            }
+        }
+    }
+
+    [Fact]
+    public void Openapi_snippet_declares_the_pdf_response()
+    {
+        var builder = WebApplication.CreateBuilder();
+        // The handler takes the client from DI. Building the endpoint never resolves it.
+        builder.Services.AddSingleton<PoliPageClient>(_ => throw new InvalidOperationException());
+        using var app = builder.Build();
+
+        MyApp.MinimalApis.OpenApi(app.MapGroup("/render"));
+
+        var endpoint = ((IEndpointRouteBuilder)app).DataSources.SelectMany(source => source.Endpoints).Single();
+        endpoint.Metadata.GetOrderedMetadata<IProducesResponseTypeMetadata>()
+            .Should().ContainSingle(response => response.StatusCode == StatusCodes.Status200OK)
+            .Which.ContentTypes.Should().Equal("application/pdf");
     }
 
     private static string Read(string file) => File.ReadAllText(Path.Combine(RepositoryFiles.Root, file));
+
+    private static string RegionOpening(string region) => $@"#region {Regex.Escape(region)}\r?\n";
 
     [GeneratedRegex(
         @"^[ \t]*```(?<language>[^\s`]*)[^\n]*\n.*?^[ \t]*```[ \t]*\r?$",
@@ -82,4 +113,8 @@ public partial class DocsSnippetTests
 
     [GeneratedRegex(@"\]\(https://github\.com/poli-page/asp/blob/main/example-app/(?<file>Snippets/[^)#]+)")]
     private static partial Regex ReadmeLink();
+
+    // The README's form: (region `a`) or (regions `a` and `b`).
+    [GeneratedRegex(@"\(regions? (?:(?:, | and )?`(?<region>[\w-]+)`)+\)")]
+    private static partial Regex ReadmeRegions();
 }

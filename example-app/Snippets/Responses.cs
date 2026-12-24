@@ -11,8 +11,8 @@ internal static class Responses
     {
         #region openapi-metadata
         app.MapGet("/invoices/{id}.pdf", (string id) =>
-            PoliPageResults.Pdf(pdf, $"invoice-{id}.pdf"));
-        // OpenAPI sees: 200 application/pdf — no manual .Produces() needed.
+            PoliPageResults.Pdf(pdf, $"invoice-{id}.pdf"))
+            .Produces<byte[]>(StatusCodes.Status200OK, "application/pdf");
         #endregion
     }
 
