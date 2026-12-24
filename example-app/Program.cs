@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using PoliPage.AspNetCore;
 using PoliPage.AspNetCore.ExampleApp.Endpoints;
 using PoliPage.AspNetCore.ExampleApp.Scripts;
@@ -11,6 +13,13 @@ builder.Configuration.AddPoliPageWorkspaceEnvFile();
 // Both the SDK options (ApiKey, BaseUrl, MaxRetries, RequestTimeout) and the integration
 // options (under "PoliPage:AspNetCore") bind from the same "PoliPage" section.
 builder.Services.AddPoliPageAspNetCore(builder.Configuration.GetSection("PoliPage"));
+
+// The demo routes answer with the SDK's records: write their enums and timestamps as the API does.
+builder.Services.ConfigureHttpJsonOptions(options =>
+{
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));
+    options.SerializerOptions.Converters.Add(new ApiDateTimeConverter());
+});
 
 // Adding MVC services so the InvoicesController demo (PoliPageResponseFactory) is reachable.
 builder.Services.AddControllers();
@@ -29,6 +38,7 @@ app.MapPoliPageSmokeTest().AllowAnonymous();
 app.MapRenderEndpoints();
 app.MapDocumentEndpoints();
 app.MapErrorEndpoints();
+app.MapAuthEndpoints();
 app.MapControllers();
 
 // The kit page. Its <base href="/poli-demo/"> resolves the stylesheet, script and fonts.

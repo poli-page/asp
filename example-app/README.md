@@ -35,11 +35,15 @@ If you'd rather drive the routes manually (curl, scripts, integration tests), th
 |---|---|---|
 | 1. `Render.PdfAsync` | `GET /render/pdf` | Returns the welcome PDF as `application/pdf` (inline). |
 | 2. `Render.PdfStreamAsync` | `GET /render/stream` | Same PDF but streamed via `PoliPageResults.PdfStream`. |
+| `Render.PreviewAsync` | `GET /render/preview` | The welcome document as HTML, without producing a PDF. |
 | 5. `Render.DocumentAsync` | `POST /documents` | Stores the document, returns descriptor JSON. |
 | 6. `Documents.GetAsync` | `GET /documents/{id}` | 302 to the presigned PDF URL via `PoliPageResults.DocumentRedirect`. |
 | 7. `Documents.ThumbnailsAsync` | `GET /documents/{id}/thumbnails` | Page thumbnails as JSON. |
 | 8. `Documents.PreviewAsync` | `GET /documents/{id}/preview` | Stored document's HTML preview. |
 | 9. `Documents.DeleteAsync` | `DELETE /documents/{id}` | Soft-delete, `204 No Content`. |
+| `Documents.ProofAsync` | `GET /documents/{id}/proof` | The signed proof of a stored document, as JSON. |
+| `Documents.VerifyAsync` | `GET /documents/{id}/verify` | Reads the document's SHA-256, then lists the documents with that hash. |
+| `Auth.WhoAmIAsync` | `GET /me` | Who the API key belongs to, as JSON. |
 | 10. Error handling | `GET /errors/not-found` | Renders `getting-started` / `does-not-exist` with `{}`: the API's `404 TEMPLATE_NOT_FOUND` becomes a `404 application/json` answer from the integration's default error handler, with the `ToPayload()` body `{ "code", "message", "status", "requestId" }`. |
 | (smoke probe) | `GET /poli-page/smoke` | The integration's `MapPoliPageSmokeTest()` — renders `getting-started/welcome`. |
 
@@ -62,7 +66,7 @@ If you see a styled welcome PDF, the integration + SDK + your API key all work e
 
 ## Query parameters
 
-`GET /render/pdf`, `GET /render/stream`, `POST /render/file` and `POST /documents` read optional `project`, `template` and `name` (sent as `data.name`); they default to `getting-started`, `welcome` and `SDK Demo`. `GET /documents/{id}/thumbnails` reads optional `width` (64 to 1200, default 240) and `format` (`png`, `jpeg`, `webp`); an out-of-range value answers 400 with `{ code, message, status }`.
+`GET /render/pdf`, `GET /render/stream`, `GET /render/preview`, `POST /render/file` and `POST /documents` read optional `project`, `template` and `name` (sent as `data.name`); they default to `getting-started`, `welcome` and `SDK Demo`. `GET /documents/{id}/thumbnails` reads optional `width` (64 to 1200, default 240) and `format` (`png`, `jpeg`, `webp`); an out-of-range value answers 400 with `{ code, message, status }`.
 
 ```bash
 curl -o ada.pdf "http://localhost:5044/render/pdf?name=Ada"
@@ -73,6 +77,6 @@ curl -o ada.pdf "http://localhost:5044/render/pdf?name=Ada"
 - **`Scripts/PoliPageWorkspaceEnvFile.cs`** is invoked by `Program.cs` before `AddPoliPageAspNetCore(...)`. It walks up from the working directory looking for `.env`, parses `KEY=VALUE` lines, and maps the known `POLI_PAGE_*` shell-style names into the hierarchical `PoliPage:*` config keys the SDK + integration options bind from. Real shell exports always win.
 - **`Program.cs`** relies on the error handler `AddPoliPageAspNetCore` turns on by default: every `PoliPageException` is answered with its `ToPayload()` body and status. `app.UseExceptionHandler()` is there for the app's other exceptions; the Poli Page answer does not depend on it.
 - **`wwwroot/poli-demo/`** is the shared demo page, vendored and stamped (`STAMP.json` lists the sha256 of each file): never edit it here. `Program.cs` serves it under `/poli-demo/` and answers `/` with its `index.html`.
-- **`wwwroot/demo-manifest.json`** is the manifest the page reads: the framework, the `PoliPage` package and its pinned version, and one call per route with its `code`, copied verbatim from the handler. `ExampleAppDemoTests` fails when a `code` drifts from the handler source, when `version` differs from `Directory.Packages.props`, or when a kit file no longer matches `STAMP.json`.
-- **`Endpoints/{Render,Document,Error}Endpoints.cs`** group the Minimal API routes. Each handler resolves `PoliPageClient` from `HttpContext.RequestServices` (rather than the typed-parameter Minimal API binder) so the host stays AOT-friendly under `IsAotCompatible=true`.
+- **`wwwroot/demo-manifest.json`** is the manifest the page reads: the framework, the `PoliPage` SDK and its pinned version, and the demo page's calls, each with its `code`, copied verbatim from the handler. `ExampleAppDemoTests` fails when a `code` drifts from the handler source, when `version` differs from the SDK's at `sdk.pin`, or when a kit file no longer matches `STAMP.json`.
+- **`Endpoints/{Render,Document,Error,Auth}Endpoints.cs`** group the Minimal API routes. Each handler resolves `PoliPageClient` from `HttpContext.RequestServices` (rather than the typed-parameter Minimal API binder) so the host stays AOT-friendly under `IsAotCompatible=true`.
 - **`Controllers/InvoicesController.cs`** demonstrates `PoliPageResponseFactory` via the MVC convention. Wired through `builder.Services.AddControllers()` + `app.MapControllers()`.

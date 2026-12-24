@@ -5,15 +5,13 @@ namespace PoliPage.AspNetCore.IntegrationTests.Contract;
 
 /// <summary>
 /// The pinned API contract (<c>contract.json</c> of poli-page/api-contract), read from the path
-/// in <c>POLI_CONTRACT</c>, and the repository's skip list (<c>tests/contract-skip.json</c>).
+/// in <c>POLI_CONTRACT</c>.
 /// Only the <c>kind: "impl"</c> cases are for this library; the <c>sdk</c> cases are the SDK's.
 /// </summary>
 internal sealed class ContractFile
 {
     /// <summary>The contract.json layout this harness reads.</summary>
-    public const int FormatVersion = 2;
-
-    public const string SkipFileName = "contract-skip.json";
+    public const int FormatVersion = 4;
 
     private static readonly Lazy<ContractFile> Shared = new(Load);
 
@@ -22,14 +20,12 @@ internal sealed class ContractFile
         IReadOnlyList<string> problems,
         IReadOnlyDictionary<string, JsonObject> implCases,
         IReadOnlyList<string> implIds,
-        IReadOnlyDictionary<string, string> skipList,
         JsonObject? policy)
     {
         UnavailableReason = unavailableReason;
         Problems = problems;
         ImplCases = implCases;
         ImplIds = implIds;
-        SkipList = skipList;
         Policy = policy;
     }
 
@@ -38,7 +34,7 @@ internal sealed class ContractFile
     /// <summary>Set when the contract cannot be run: why.</summary>
     public string? UnavailableReason { get; }
 
-    /// <summary>What is wrong with the contract file or the skip list.</summary>
+    /// <summary>What is wrong with the contract file.</summary>
     public IReadOnlyList<string> Problems { get; }
 
     /// <summary>Every <c>kind: "impl"</c> case, by id.</summary>
@@ -47,19 +43,7 @@ internal sealed class ContractFile
     /// <summary>The impl case ids, in contract order.</summary>
     public IReadOnlyList<string> ImplIds { get; }
 
-    public IReadOnlyDictionary<string, string> SkipList { get; }
-
     public JsonObject? Policy { get; }
-
-    /// <summary>
-    /// Local runs without <c>POLI_CONTRACT</c> skip the suite with this reason; in CI (<c>CI</c>
-    /// set) a missing contract fails it instead.
-    /// </summary>
-    public static string? LocalSkipReason
-        => string.IsNullOrEmpty(Environment.GetEnvironmentVariable("POLI_CONTRACT"))
-            && string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CI"))
-            ? "API contract tests skipped: set POLI_CONTRACT to a contract.json path"
-            : null;
 
     private static ContractFile Load()
     {
@@ -67,8 +51,8 @@ internal sealed class ContractFile
         if (string.IsNullOrEmpty(path))
         {
             return Unavailable(
-                "POLI_CONTRACT is not set: in CI the \"API contract\" step must provide contract.json "
-                + "(poli-page/api-contract action, output \"path\")");
+                "POLI_CONTRACT is not set: set it to the path of the contract.json of the commit "
+                + "api-contract.pin names (poli-page/api-contract)");
         }
 
         JsonObject root;
@@ -91,20 +75,10 @@ internal sealed class ContractFile
                 + "update tests/PoliPage.AspNetCore.IntegrationTests/Contract");
         }
 
-        Dictionary<string, string> skipList;
-        try
-        {
-            skipList = LoadSkipList();
-        }
-        catch (Exception ex) when (ex is IOException or JsonException or InvalidDataException)
-        {
-            return Unavailable($"{SkipFileName}: {ex.Message}");
-        }
-
-        return FromContract(root, skipList);
+        return FromContract(root);
     }
 
-    private static ContractFile FromContract(JsonObject root, Dictionary<string, string> skipList)
+    private static ContractFile FromContract(JsonObject root)
     {
         var problems = new List<string>();
         var implCases = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
@@ -135,27 +109,7 @@ internal sealed class ContractFile
         if (implIds.Count == 0)
             problems.Add("the contract has no \"impl\" case");
 
-        foreach (var id in skipList.Keys.Where(id => !implCases.ContainsKey(id)))
-            problems.Add($"{SkipFileName} lists \"{id}\", which is not an impl case of the contract: remove it");
-
-        return new ContractFile(null, problems, implCases, implIds, skipList, root["policy"] as JsonObject);
-    }
-
-    private static Dictionary<string, string> LoadSkipList()
-    {
-        var path = Path.Combine(AppContext.BaseDirectory, SkipFileName);
-        var root = JsonNode.Parse(File.ReadAllText(path)) as JsonObject
-            ?? throw new InvalidDataException("must be an object of case id to reason");
-        var skip = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var (id, reason) in root)
-        {
-            var text = reason is JsonValue value && value.TryGetValue<string>(out var s) ? s : null;
-            if (string.IsNullOrWhiteSpace(text))
-                throw new InvalidDataException($"\"{id}\" needs a reason");
-            skip[id] = text;
-        }
-
-        return skip;
+        return new ContractFile(null, problems, implCases, implIds, root["policy"] as JsonObject);
     }
 
     private static ContractFile Unavailable(string reason)
@@ -164,6 +118,5 @@ internal sealed class ContractFile
             [reason],
             new Dictionary<string, JsonObject>(StringComparer.Ordinal),
             [],
-            new Dictionary<string, string>(StringComparer.Ordinal),
             null);
 }

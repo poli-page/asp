@@ -8,14 +8,22 @@ Thanks for your interest in improving this package. This guide covers setup, tes
 dotnet restore
 ```
 
+The `PoliPage` SDK is built from source, at the [sdk-csharp](https://github.com/poli-page/sdk-csharp) commit `sdk.pin` names: the first restore fetches it into `obj/sdk-csharp/<commit>`, so it needs `git` and network access. To move to another commit, change `sdk.pin` and copy that commit's `api-contract.pin` over this one (a test compares them).
+
 Set `POLI_PAGE_API_KEY` to a `pp_sandbox_…` key (and optionally `POLI_PAGE_BASE_URL`) before running integration tests. The runner reports them as skipped unless the key is a well-formed sandbox key (`pp_sandbox_` plus 32 lowercase hex), so they never spend quota in a counted environment.
 
 ## Tests
 
-Unit + WebApplicationFactory tests:
+Unit + WebApplicationFactory tests, the contract cases included, so they need `POLI_CONTRACT` (see [Contract tests](#contract-tests)):
 
 ```bash
-dotnet test --filter "Category!=Integration"
+POLI_CONTRACT=/path/to/contract.json dotnet test --filter "Category!=Integration"
+```
+
+Unit tests alone, without a contract file:
+
+```bash
+dotnet test tests/PoliPage.AspNetCore.Tests
 ```
 
 Watch mode:
@@ -34,13 +42,15 @@ Integration tests are reported as skipped unless `POLI_PAGE_API_KEY` is a well-f
 
 ### Contract tests
 
-`tests/PoliPage.AspNetCore.IntegrationTests/Contract` runs the integration cases (`impl.*`) of the [Poli Page API contract](https://github.com/poli-page/api-contract) against the example app (loaded with `WebApplicationFactory<Program>`), its SDK pointed at a local mock server that answers each case's responses. CI runs them on every leg against the pinned contract (the `poli-page/api-contract` action, pinned by commit SHA). Locally, download a `contract.json` and point `POLI_CONTRACT` at it:
+`tests/PoliPage.AspNetCore.IntegrationTests/Contract` runs the integration cases (`impl.*`) of the [Poli Page API contract](https://github.com/poli-page/api-contract) against the example app (loaded with `WebApplicationFactory<Program>`), its SDK pointed at a local mock server that answers each case's responses. CI downloads the commit `api-contract.pin` names and runs them on every leg. Locally, download that commit's `contract.json` and point `POLI_CONTRACT` at it:
 
 ```bash
-POLI_CONTRACT=/path/to/contract.json dotnet test tests/PoliPage.AspNetCore.IntegrationTests --filter "Category!=Integration"
+sha=$(cut -d ' ' -f 1 api-contract.pin)
+curl -fsSL -o /tmp/contract.json "https://raw.githubusercontent.com/poli-page/api-contract/$sha/contract.json"
+POLI_CONTRACT=/tmp/contract.json dotnet test tests/PoliPage.AspNetCore.IntegrationTests --filter "Category!=Integration"
 ```
 
-Without `POLI_CONTRACT` the contract tests are skipped locally; in CI (`CI` set) they fail. `tests/contract-skip.json` maps the case ids allowed to fail to the reason; a listed case that passes fails the run, so remove it once it is fixed.
+Every `impl.*` case must pass: there is no skip list, and without `POLI_CONTRACT` the contract tests fail.
 
 ## Lint, build, pack
 
@@ -71,7 +81,7 @@ The documentation site is an Astro Starlight project in `docs/` (the pages are `
 
 ### Versions
 
-`PoliPage.AspNetCore` shares its major.minor with the Poli Page API: package `0.17.x` talks to API `0.17`, passes the [API contract](https://github.com/poli-page/api-contract) `v0.17.0`, and requires the `PoliPage` SDK of the same minor, `[0.17.0,0.18.0)` in `Directory.Packages.props` (NuGet reads it as `>= 0.17.0` and `< 0.18`; a bare `0.17.0` would mean `>= 0.17.0` and let a consumer resolve 0.18 or 1.x). Patch numbers are free: a fix to the package alone is a patch, whatever the API's or the SDK's patch. A change of the API contract, a new feature, and a raise of the minimum .NET or ASP.NET Core version are each a minor. The package may skip minors when it has nothing to ship for one. The Release workflow refuses a tag whose major.minor differs from the contract version pinned in `api-contract.pin` (and `release.yml`, which must pin the same commit) or from the `PoliPage` range, as MSBuild evaluates it and as the packed `.nuspec` declares it.
+`PoliPage.AspNetCore` shares its major.minor with the Poli Page API: package `0.17.x` talks to API `0.17`, passes the [API contract](https://github.com/poli-page/api-contract) `v0.17.0`, and requires the `PoliPage` SDK of the same minor, `[0.17.0,0.18.0)` in `Directory.Packages.props` (NuGet reads it as `>= 0.17.0` and `< 0.18`; a bare `0.17.0` would mean `>= 0.17.0` and let a consumer resolve 0.18 or 1.x). Between releases, `main` builds the SDK from source instead (see [Setup](#setup)). Patch numbers are free: a fix to the package alone is a patch, whatever the API's or the SDK's patch. A change of the API contract, a new feature, and a raise of the minimum .NET or ASP.NET Core version are each a minor. The package may skip minors when it has nothing to ship for one. The Release workflow refuses a tag whose major.minor differs from the contract version pinned in `api-contract.pin` (and `release.yml`, which must pin the same commit) or from the `PoliPage` range, as MSBuild evaluates it and as the packed `.nuspec` declares it.
 
 ### How a release runs
 
@@ -90,9 +100,10 @@ The package is [`PoliPage.AspNetCore`](https://www.nuget.org/packages/PoliPage.A
 1. Bump `<Version>` in `Directory.Build.props`.
 2. Move `[Unreleased]` to `[X.Y.Z] - YYYY-MM-DD` in `CHANGELOG.md` and fix the compare links at the bottom.
 3. If the release breaks the public surface (a minor bump while on 0.x, a major bump from 1.0 on), add a section to `MIGRATION.md`.
-4. For a new minor `X.Y`: require `PoliPage` `[X.Y.0,X.(Y+1).0)` in `Directory.Packages.props`, set `version` in `example-app/wwwroot/demo-manifest.json` to the new `PoliPage` version (a test checks it), pin the API contract's `vX.Y.Z` commit in `api-contract.pin`, update the compatibility table in `README.md`, and check them with `./scripts/check-release-versions.sh X.Y.Z` (it needs the .NET SDK, `jq` and network access to list the contract's tags).
-5. Merge the release commit to `main`.
-6. Run the pre-flight checks locally:
+4. Go back to the `PoliPage` package of nuget.org (the Release workflow refuses a tag while the library references the SDK's project): in `src/PoliPage.AspNetCore/PoliPage.AspNetCore.csproj`, replace the `ProjectReference` with `<PackageReference Include="PoliPage" />` (its version goes in `Directory.Packages.props`) and remove the `FetchPoliPageSdk` target, its properties and the `InitialTargets` attribute of `<Project>`; remove `ShouldUnsetParentConfigurationAndPlatform` from `Directory.Build.props`; delete `sdk.pin`, `SdkPinTests` and the SDK members of `RepositoryFiles`; and make the manifest version test of `ExampleAppDemoTests` read `Directory.Packages.props`.
+5. For a new minor `X.Y`: require `PoliPage` `[X.Y.0,X.(Y+1).0)` in `Directory.Packages.props`, set `version` in `example-app/wwwroot/demo-manifest.json` to the new `PoliPage` version (a test checks it), pin the API contract's `vX.Y.Z` commit in `api-contract.pin`, update the compatibility table in `README.md`, and check them with `./scripts/check-release-versions.sh X.Y.Z` (it needs the .NET SDK, `jq` and network access to list the contract's tags).
+6. Merge the release commit to `main`.
+7. Run the pre-flight checks locally:
    ```bash
    dotnet format --verify-no-changes
    dotnet build --configuration Release -warnaserror
@@ -101,9 +112,10 @@ The package is [`PoliPage.AspNetCore`](https://www.nuget.org/packages/PoliPage.A
    dotnet pack src/PoliPage.AspNetCore/PoliPage.AspNetCore.csproj --configuration Release --no-build --output ./nupkg
    ./scripts/check-release-versions.sh X.Y.Z ./nupkg/PoliPage.AspNetCore.X.Y.Z.nupkg
    ```
-7. Inspect the package contents (`unzip -l ./nupkg/PoliPage.AspNetCore.X.Y.Z.nupkg`).
-8. Tag the release commit on `main` and push the tag: `git tag vX.Y.Z && git push origin vX.Y.Z`.
-9. Approve the `publish` job in the Actions run (environment `nuget-release`). It pushes to nuget.org and creates the GitHub Release.
+8. Inspect the package contents (`unzip -l ./nupkg/PoliPage.AspNetCore.X.Y.Z.nupkg`).
+9. Tag the release commit on `main` and push the tag: `git tag vX.Y.Z && git push origin vX.Y.Z`.
+10. Approve the `publish` job in the Actions run (environment `nuget-release`). It pushes to nuget.org and creates the GitHub Release.
+11. Go back to building the SDK from source (see [Setup](#setup)): restore what step 4 removed, and set `sdk.pin` to the SDK commit to follow, with that commit's `api-contract.pin`.
 
 ## Reporting issues
 

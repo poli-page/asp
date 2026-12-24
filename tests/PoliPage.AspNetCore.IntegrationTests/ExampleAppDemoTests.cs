@@ -19,6 +19,7 @@ public class ExampleAppDemoTests : IClassFixture<WebApplicationFactory<Program>>
         { HttpMethod.Get, "/render/pdf" },
         { HttpMethod.Get, "/render/stream" },
         { HttpMethod.Post, "/render/file" },
+        { HttpMethod.Get, "/render/preview" },
         { HttpMethod.Post, "/documents" },
     };
 
@@ -217,7 +218,7 @@ public class ExampleAppDemoTests : IClassFixture<WebApplicationFactory<Program>>
     }
 
     [Fact]
-    public void Manifest_lists_one_call_per_route_of_the_app()
+    public void Manifest_lists_the_demo_pages_calls()
     {
         var routes = ManifestCalls().Select(call => $"{call.Method} {call.Route}");
 
@@ -274,18 +275,15 @@ public class ExampleAppDemoTests : IClassFixture<WebApplicationFactory<Program>>
     }
 
     [Fact]
-    public void Manifest_names_the_pinned_package_and_its_version()
+    public void Manifest_names_the_pinned_SDK_and_its_version()
     {
         using var manifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(ExampleAppDirectory, "wwwroot", "demo-manifest.json")));
-        var package = manifest.RootElement.GetProperty("package").GetString();
-        var pinned = XDocument.Load(Path.Combine(RepositoryRoot, "Directory.Packages.props"))
-            .Descendants("PackageVersion")
-            .Single(e => (string?)e.Attribute("Include") == package);
+        var sdk = XDocument.Load(Path.Combine(RepositoryFiles.SdkCheckout, "Directory.Build.props"))
+            .Descendants("Version")
+            .Single();
 
-        // The release pins a range ([0.19.0,0.20.0)): its lower bound is the version the manifest shows.
-        var minimum = ((string?)pinned.Attribute("Version"))!.TrimStart('[', '(').Split(',')[0].Trim();
-
-        manifest.RootElement.GetProperty("version").GetString().Should().Be(minimum);
+        manifest.RootElement.GetProperty("package").GetString().Should().Be("PoliPage");
+        manifest.RootElement.GetProperty("version").GetString().Should().Be(sdk.Value);
     }
 
     public static TheoryData<string> StampedFiles()
@@ -320,22 +318,9 @@ public class ExampleAppDemoTests : IClassFixture<WebApplicationFactory<Program>>
 
     private sealed record ManifestCall(string Id, string Method, string Route, string Code);
 
-    private static string RepositoryRoot { get; } = FindRepositoryRoot();
-
-    private static string ExampleAppDirectory => Path.Combine(RepositoryRoot, "example-app");
+    private static string ExampleAppDirectory => Path.Combine(RepositoryFiles.Root, "example-app");
 
     private static string DemoKitDirectory => Path.Combine(ExampleAppDirectory, "wwwroot", "poli-demo");
-
-    private static string FindRepositoryRoot()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "PoliPage.AspNetCore.sln")))
-        {
-            directory = directory.Parent;
-        }
-
-        return directory?.FullName ?? throw new InvalidOperationException("The repository root was not found.");
-    }
 
     private static List<ManifestCall> ManifestCalls()
     {

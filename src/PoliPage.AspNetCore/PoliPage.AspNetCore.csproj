@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk" InitialTargets="FetchPoliPageSdk">
   <PropertyGroup>
     <AssemblyName>PoliPage.AspNetCore</AssemblyName>
     <RootNamespace>PoliPage.AspNetCore</RootNamespace>
@@ -15,9 +15,27 @@
     <NoWarn>SYSLIB1100;SYSLIB1101</NoWarn>
   </PropertyGroup>
 
+  <!-- Between releases the SDK is built from source, at the sdk-csharp commit sdk.pin names. A release
+       goes back to the registry package: see CONTRIBUTING.md. -->
+  <PropertyGroup>
+    <PoliPageSdkCommit>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../../sdk.pin').Trim())</PoliPageSdkCommit>
+    <PoliPageSdkDir>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../../obj/sdk-csharp/$(PoliPageSdkCommit)'))</PoliPageSdkDir>
+  </PropertyGroup>
+
+  <!-- Runs before any other target of this project, restore included, so the referenced project exists.
+       The remote is what SourceLink reads. -->
+  <Target Name="FetchPoliPageSdk" Condition="!Exists('$(PoliPageSdkDir).fetched')">
+    <MakeDir Directories="$(PoliPageSdkDir)" />
+    <Exec Command="git init --quiet &quot;$(PoliPageSdkDir)&quot;" />
+    <Exec Command="git -C &quot;$(PoliPageSdkDir)&quot; config remote.origin.url https://github.com/poli-page/sdk-csharp.git" />
+    <Exec Command="git -C &quot;$(PoliPageSdkDir)&quot; fetch --quiet --depth 1 origin $(PoliPageSdkCommit)" />
+    <Exec Command="git -C &quot;$(PoliPageSdkDir)&quot; checkout --quiet --force $(PoliPageSdkCommit)" />
+    <Touch Files="$(PoliPageSdkDir).fetched" AlwaysCreate="true" />
+  </Target>
+
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
-    <PackageReference Include="PoliPage" />
+    <ProjectReference Include="$(PoliPageSdkDir)/src/PoliPage/PoliPage.csproj" />
   </ItemGroup>
 
   <ItemGroup>

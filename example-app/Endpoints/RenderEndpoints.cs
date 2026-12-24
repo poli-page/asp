@@ -11,6 +11,7 @@ internal static class RenderEndpoints
         endpoints.MapGet("/render/pdf", RenderPdfAsync);
         endpoints.MapGet("/render/stream", RenderStreamAsync);
         endpoints.MapPost("/render/file", RenderFileAsync);
+        endpoints.MapGet("/render/preview", RenderPreviewAsync);
 
         return endpoints;
     }
@@ -27,6 +28,14 @@ internal static class RenderEndpoints
         var client = httpContext.RequestServices.GetRequiredService<PoliPageClient>();
         var stream = await client.Render.PdfStreamAsync(DemoInput.FromQuery(httpContext.Request), cancellationToken: httpContext.RequestAborted);
         await PoliPageResults.PdfStream(stream, "welcome-stream.pdf", inline: true).ExecuteAsync(httpContext);
+    }
+
+    // The document as HTML, without producing a PDF.
+    private static async Task RenderPreviewAsync(HttpContext httpContext)
+    {
+        var client = httpContext.RequestServices.GetRequiredService<PoliPageClient>();
+        var preview = await client.Render.PreviewAsync(DemoInput.FromQuery(httpContext.Request), cancellationToken: httpContext.RequestAborted);
+        await PoliPageResults.Preview(preview.Html).ExecuteAsync(httpContext);
     }
 
     private static async Task<IResult> RenderFileAsync(

@@ -1,7 +1,7 @@
 {
   "framework": "ASP.NET Core",
   "package": "PoliPage",
-  "version": "0.19.0",
+  "version": "0.29.0",
   "docs": "https://poli-page.github.io/asp/",
   "setup": "builder.Services.AddPoliPageAspNetCore(builder.Configuration.GetSection(\"PoliPage\"));",
   "calls": [

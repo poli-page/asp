@@ -1,46 +1,38 @@
+using System.Collections.Concurrent;
 using Xunit.Abstractions;
+using Xunit.Sdk;
 
 namespace PoliPage.AspNetCore.IntegrationTests.Contract;
 
 // Conformance with the Poli Page API contract (https://github.com/poli-page/api-contract).
 //
-// CI copies the pinned contract.json with the poli-page/api-contract action and sets
-// POLI_CONTRACT to its path. Every `kind: "impl"` case runs against the example app, loaded
-// in-process by WebApplicationFactory, with its SDK pointed at a local HTTP server that answers
-// the case's responses in order and records each request (ImplCaseRunner). The SDK keeps its
-// default retry settings.
+// CI downloads contract.json from the commit api-contract.pin names and sets POLI_CONTRACT to
+// its path; without it the suite fails. Every `kind: "impl"` case runs against the example app,
+// loaded in-process by WebApplicationFactory, with its SDK pointed at a local HTTP server that
+// answers the case's responses in order and records each request (ImplCaseRunner). The SDK keeps
+// its default retry settings. The last test fails unless every impl case passed, so none can
+// drop out of a green run.
 //
-// tests/contract-skip.json maps the case ids allowed to fail to the reason. A listed case that
-// passes, or a listed id the contract does not have as an impl case, fails the run.
-//
-// Locally: `POLI_CONTRACT=/path/to/contract.json dotnet test`. Without it the suite is skipped,
-// except when CI is set, where a missing contract is an error.
+// Locally: `POLI_CONTRACT=/path/to/contract.json dotnet test`.
 
-/// <summary>Skips the contract suite locally when no contract is given.</summary>
-public sealed class ContractFactAttribute : FactAttribute
+/// <summary>Runs <see cref="ContractTests.Every_impl_case_passed"/> after the cases it counts.</summary>
+public sealed class EveryCasePassedLast : ITestCaseOrderer
 {
-    public ContractFactAttribute()
-    {
-        if (ContractFile.LocalSkipReason is { } reason)
-            Skip = reason;
-    }
+    public IEnumerable<TTestCase> OrderTestCases<TTestCase>(IEnumerable<TTestCase> testCases)
+        where TTestCase : ITestCase
+        => testCases.OrderBy(t => t.TestMethod.Method.Name == nameof(ContractTests.Every_impl_case_passed));
 }
 
-/// <summary>Skips the contract suite locally when no contract is given.</summary>
-public sealed class ContractTheoryAttribute : TheoryAttribute
-{
-    public ContractTheoryAttribute()
-    {
-        if (ContractFile.LocalSkipReason is { } reason)
-            Skip = reason;
-    }
-}
-
-public sealed class ContractTests(WebApplicationFactory<Program> factory, ITestOutputHelper output)
+[TestCaseOrderer(
+    "PoliPage.AspNetCore.IntegrationTests.Contract.EveryCasePassedLast",
+    "PoliPage.AspNetCore.IntegrationTests")]
+public sealed class ContractTests(WebApplicationFactory<Program> factory)
     : IClassFixture<WebApplicationFactory<Program>>
 {
     /// <summary>The row of a contract that cannot be run, so the failure shows.</summary>
     private const string Unavailable = "(contract unavailable)";
+
+    private static readonly ConcurrentDictionary<string, bool> Passed = new(StringComparer.Ordinal);
 
     /// <summary>One row per impl case id, in contract order.</summary>
     public static TheoryData<string> Cases
@@ -61,14 +53,14 @@ public sealed class ContractTests(WebApplicationFactory<Program> factory, ITestO
         }
     }
 
-    [ContractFact]
-    public void Contract_and_skip_list_are_valid()
+    [Fact]
+    public void Contract_is_valid()
     {
         var problems = ContractFile.Current.Problems;
         Assert.True(problems.Count == 0, string.Join("\n", problems));
     }
 
-    [ContractTheory]
+    [Theory]
     [MemberData(nameof(Cases))]
     public async Task Case(string id)
     {
@@ -79,13 +71,15 @@ public sealed class ContractTests(WebApplicationFactory<Program> factory, ITestO
 
         var problems = await ImplCaseRunner.RunAsync(factory, testCase);
         var title = testCase["title"]?.GetValue<string>() ?? id;
-        if (!contract.SkipList.TryGetValue(id, out var skipReason))
-        {
-            Assert.True(problems.Count == 0, $"{title}\n{string.Join("\n", problems)}");
-            return;
-        }
+        Assert.True(problems.Count == 0, $"{title}\n{string.Join("\n", problems)}");
+        Passed.TryAdd(id, true);
+    }
 
-        Assert.True(problems.Count > 0, $"{id} passes now: remove it from {ContractFile.SkipFileName}");
-        output.WriteLine($"expected to fail ({skipReason}):\n{string.Join("\n", problems)}");
+    [Fact]
+    public void Every_impl_case_passed()
+    {
+        var ids = ContractFile.Current.ImplIds;
+        Assert.NotEmpty(ids);
+        Assert.Equal(ids.Order(StringComparer.Ordinal), Passed.Keys.Order(StringComparer.Ordinal));
     }
 }

@@ -1,12 +1,12 @@
 using System.Text.Json;
+using Microsoft.AspNetCore.Http.Json;
+using Microsoft.Extensions.Options;
 using PoliPage.AspNetCore.Results;
 
 namespace PoliPage.AspNetCore.ExampleApp.Endpoints;
 
 internal static class DocumentEndpoints
 {
-    private static readonly JsonSerializerOptions WebJson = new(JsonSerializerDefaults.Web);
-
     public static IEndpointRouteBuilder MapDocumentEndpoints(this IEndpointRouteBuilder endpoints)
     {
         ArgumentNullException.ThrowIfNull(endpoints);
@@ -15,6 +15,8 @@ internal static class DocumentEndpoints
         endpoints.MapGet("/documents/{id}", GetAsync);
         endpoints.MapGet("/documents/{id}/preview", PreviewAsync);
         endpoints.MapGet("/documents/{id}/thumbnails", ThumbnailsAsync);
+        endpoints.MapGet("/documents/{id}/proof", ProofAsync);
+        endpoints.MapGet("/documents/{id}/verify", VerifyAsync);
         endpoints.MapDelete("/documents/{id}", DeleteAsync);
 
         return endpoints;
@@ -28,7 +30,8 @@ internal static class DocumentEndpoints
             cancellationToken: httpContext.RequestAborted);
 
         // The descriptor's fields, plus the `id` the demo kit keeps to unlock Get, Preview, Thumbnails and Delete.
-        var payload = JsonSerializer.SerializeToNode(descriptor, WebJson)!.AsObject();
+        var json = httpContext.RequestServices.GetRequiredService<IOptions<JsonOptions>>().Value.SerializerOptions;
+        var payload = JsonSerializer.SerializeToNode(descriptor, json)!.AsObject();
         payload["id"] = descriptor.DocumentId;
         await TypedResults.Ok(payload).ExecuteAsync(httpContext);
     }
@@ -67,6 +70,25 @@ internal static class DocumentEndpoints
             options,
             cancellationToken: httpContext.RequestAborted);
         await TypedResults.Ok(thumbnails).ExecuteAsync(httpContext);
+    }
+
+    private static async Task ProofAsync(HttpContext httpContext, string id)
+    {
+        var client = httpContext.RequestServices.GetRequiredService<PoliPageClient>();
+        var proof = await client.Documents.ProofAsync(id, cancellationToken: httpContext.RequestAborted);
+        await TypedResults.Ok(proof).ExecuteAsync(httpContext);
+    }
+
+    // Asks the API which documents have the same PDF hash as this one.
+    private static async Task VerifyAsync(HttpContext httpContext, string id)
+    {
+        var client = httpContext.RequestServices.GetRequiredService<PoliPageClient>();
+        var descriptor = await client.Documents.GetAsync(id, cancellationToken: httpContext.RequestAborted);
+        // A descriptor without a hash sends "", which the API refuses with 400 VALIDATION_ERROR.
+        var result = await client.Documents.VerifyAsync(
+            descriptor.Sha256 ?? string.Empty,
+            cancellationToken: httpContext.RequestAborted);
+        await TypedResults.Ok(result).ExecuteAsync(httpContext);
     }
 
     private static async Task DeleteAsync(HttpContext httpContext, string id)
