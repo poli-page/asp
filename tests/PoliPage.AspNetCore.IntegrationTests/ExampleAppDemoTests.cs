@@ -217,21 +217,14 @@ public class ExampleAppDemoTests : IClassFixture<WebApplicationFactory<Program>>
         served.RootElement.GetProperty("calls").GetArrayLength().Should().Be(ManifestCalls().Count);
     }
 
+    // Which calls the manifest must list is the contract's check (ContractTests), which reads a
+    // repeated one as one.
     [Fact]
-    public void Manifest_lists_the_demo_pages_calls()
+    public void Manifest_lists_each_demo_route_once()
     {
         var routes = ManifestCalls().Select(call => $"{call.Method} {call.Route}");
 
-        routes.Should().BeEquivalentTo(
-            "GET /render/pdf",
-            "GET /render/stream",
-            "POST /render/file",
-            "POST /documents",
-            "GET /documents/{id}",
-            "GET /documents/{id}/preview",
-            "GET /documents/{id}/thumbnails",
-            "DELETE /documents/{id}",
-            "GET /errors/not-found");
+        routes.Should().OnlyHaveUniqueItems();
     }
 
     public static TheoryData<string> ManifestCallIds()
@@ -267,7 +260,7 @@ public class ExampleAppDemoTests : IClassFixture<WebApplicationFactory<Program>>
     [Fact]
     public void Manifest_setup_is_found_verbatim_in_Program()
     {
-        using var manifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(ExampleAppDirectory, "wwwroot", "demo-manifest.json")));
+        using var manifest = JsonDocument.Parse(File.ReadAllText(RepositoryFiles.DemoManifest));
         var setup = manifest.RootElement.GetProperty("setup").GetString()!;
 
         NormalizeWhitespace(File.ReadAllText(Path.Combine(ExampleAppDirectory, "Program.cs")))
@@ -277,7 +270,7 @@ public class ExampleAppDemoTests : IClassFixture<WebApplicationFactory<Program>>
     [Fact]
     public void Manifest_names_the_pinned_SDK_and_its_version()
     {
-        using var manifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(ExampleAppDirectory, "wwwroot", "demo-manifest.json")));
+        using var manifest = JsonDocument.Parse(File.ReadAllText(RepositoryFiles.DemoManifest));
         var sdk = XDocument.Load(Path.Combine(RepositoryFiles.SdkCheckout, "Directory.Build.props"))
             .Descendants("Version")
             .Single();
@@ -324,7 +317,7 @@ public class ExampleAppDemoTests : IClassFixture<WebApplicationFactory<Program>>
 
     private static List<ManifestCall> ManifestCalls()
     {
-        using var manifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(ExampleAppDirectory, "wwwroot", "demo-manifest.json")));
+        using var manifest = JsonDocument.Parse(File.ReadAllText(RepositoryFiles.DemoManifest));
         return manifest.RootElement.GetProperty("calls").EnumerateArray()
             .Select(call => new ManifestCall(
                 call.GetProperty("id").GetString()!,

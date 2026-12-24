@@ -7,6 +7,18 @@
     <NoWarn>$(NoWarn);CS1591;CA1707;IDE1006</NoWarn>
   </PropertyGroup>
 
+  <!-- The contract's own check of a repository (check-consumer.py), at the commit api-contract.pin
+       names, downloaded next to the test assembly. -->
+  <PropertyGroup>
+    <ApiContractCommit>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../../api-contract.pin').Substring(0, 40))</ApiContractCommit>
+  </PropertyGroup>
+
+  <Target Name="FetchApiContractCheck" AfterTargets="PrepareForBuild"
+          Condition="!Exists('$(OutDir)api-contract/$(ApiContractCommit)/check-consumer.py')">
+    <DownloadFile SourceUrl="https://raw.githubusercontent.com/poli-page/api-contract/$(ApiContractCommit)/check-consumer.py"
+                  DestinationFolder="$(OutDir)api-contract/$(ApiContractCommit)" Retries="3" />
+  </Target>
+
   <ItemGroup>
     <ProjectReference Include="../../src/PoliPage.AspNetCore/PoliPage.AspNetCore.csproj" />
     <ProjectReference Include="../../example-app/example-app.csproj" />

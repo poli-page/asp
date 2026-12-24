@@ -11,6 +11,12 @@ internal static class RepositoryFiles
     /// <summary>Where the library's project file checks that commit out.</summary>
     public static string SdkCheckout => Path.Combine(Root, "obj", "sdk-csharp", SdkCommit);
 
+    /// <summary>The poli-page/api-contract commit <c>api-contract.pin</c> names.</summary>
+    public static string ContractCommit => File.ReadAllText(Path.Combine(Root, "api-contract.pin"))[..40];
+
+    /// <summary>The manifest the example app's demo page reads.</summary>
+    public static string DemoManifest => Path.Combine(Root, "example-app", "wwwroot", "demo-manifest.json");
+
     private static string FindRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);

@@ -26,6 +26,16 @@
       "code": "var stream = await client.Render.PdfStreamAsync(DemoInput.FromQuery(httpContext.Request), cancellationToken: httpContext.RequestAborted);"
     },
     {
+      "id": "render-preview",
+      "group": "Render",
+      "label": "Preview",
+      "call": "Render.PreviewAsync",
+      "method": "GET",
+      "route": "/render/preview",
+      "fields": ["project", "template", "name"],
+      "code": "var preview = await client.Render.PreviewAsync(DemoInput.FromQuery(httpContext.Request), cancellationToken: httpContext.RequestAborted);"
+    },
+    {
       "id": "render-file",
       "group": "Render",
       "label": "File",
@@ -34,6 +44,16 @@
       "route": "/render/file",
       "fields": ["project", "template", "name"],
       "code": "await client.RenderToFileAsync(DemoInput.FromQuery(request), path, cancellationToken: cancellationToken);"
+    },
+    {
+      "id": "auth-whoami",
+      "group": "Render",
+      "label": "Who am I",
+      "call": "Auth.WhoAmIAsync",
+      "method": "GET",
+      "route": "/me",
+      "fields": [],
+      "code": "var identity = await client.Auth.WhoAmIAsync(cancellationToken: httpContext.RequestAborted);"
     },
     {
       "id": "documents-store",
@@ -78,6 +98,28 @@
       "fields": ["width", "format"],
       "needsDocument": true,
       "code": "var thumbnails = await client.Documents.ThumbnailsAsync(\n    id,\n    options,\n    cancellationToken: httpContext.RequestAborted);"
+    },
+    {
+      "id": "documents-proof",
+      "group": "Documents",
+      "label": "Proof",
+      "call": "Documents.ProofAsync",
+      "method": "GET",
+      "route": "/documents/{id}/proof",
+      "fields": [],
+      "needsDocument": true,
+      "code": "var proof = await client.Documents.ProofAsync(id, cancellationToken: httpContext.RequestAborted);"
+    },
+    {
+      "id": "documents-verify",
+      "group": "Documents",
+      "label": "Verify",
+      "call": "Documents.VerifyAsync",
+      "method": "GET",
+      "route": "/documents/{id}/verify",
+      "fields": [],
+      "needsDocument": true,
+      "code": "var descriptor = await client.Documents.GetAsync(id, cancellationToken: httpContext.RequestAborted);\n// A descriptor without a hash sends \"\", which the API refuses with 400 VALIDATION_ERROR.\nvar result = await client.Documents.VerifyAsync(\n    descriptor.Sha256 ?? string.Empty,\n    cancellationToken: httpContext.RequestAborted);"
     },
     {
       "id": "documents-delete",
