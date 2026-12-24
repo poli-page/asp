@@ -31,7 +31,7 @@ internal static partial class ImplCaseRunner
         { "status", "headers", "json", "text", "base64" };
 
     private static readonly HashSet<string> ExpectFields = new(StringComparer.Ordinal)
-        { "status", "location", "contentType", "json", "requests" };
+        { "status", "location", "contentType", "json", "text", "base64", "requests" };
 
     private static readonly HashSet<string> ExpectedRequestFields = new(StringComparer.Ordinal)
         { "method", "path", "auth", "idempotencyKey" };
@@ -156,6 +156,16 @@ internal static partial class ImplCaseRunner
             if (!string.Equals(got, contentType.GetValue<string>(), StringComparison.OrdinalIgnoreCase))
                 problems.Add($"contentType: expected {contentType.GetValue<string>()}, got {got ?? "(none)"}");
         }
+
+        if (expect["text"] is { } text)
+        {
+            var got = Encoding.UTF8.GetString(body);
+            if (!string.Equals(got, text.GetValue<string>(), StringComparison.Ordinal))
+                problems.Add($"text: expected {text.GetValue<string>()}, got {Preview(body)}");
+        }
+
+        if (expect["base64"] is { } base64 && !body.AsSpan().SequenceEqual(Convert.FromBase64String(base64.GetValue<string>())))
+            problems.Add($"base64: the body differs from the expected bytes: {Preview(body)}");
 
         if (expect.ContainsKey("json"))
         {
