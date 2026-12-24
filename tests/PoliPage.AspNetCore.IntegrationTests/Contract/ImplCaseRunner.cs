@@ -219,7 +219,16 @@ internal static partial class ImplCaseRunner
                 problems.Add($"{label}.path: expected {path}, got {actual.Target}");
 
             if (expected.ContainsKey("json"))
-                JsonDiff($"{label}.json", expected["json"], JsonNode.Parse(actual.Body), problems);
+            {
+                try
+                {
+                    JsonDiff($"{label}.json", expected["json"], JsonNode.Parse(actual.Body), problems);
+                }
+                catch (JsonException ex)
+                {
+                    problems.Add($"{label}.json: the body is not JSON ({ex.Message}): {Preview(actual.Body)}");
+                }
+            }
 
             var authorization = actual.Header("Authorization");
             switch (expected["auth"]?.GetValue<string>())

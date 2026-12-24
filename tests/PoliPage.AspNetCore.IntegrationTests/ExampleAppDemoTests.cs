@@ -19,6 +19,7 @@ public class ExampleAppDemoTests : IClassFixture<WebApplicationFactory<Program>>
         { HttpMethod.Get, "/render/pdf" },
         { HttpMethod.Get, "/render/stream" },
         { HttpMethod.Post, "/render/file" },
+        { HttpMethod.Get, "/render/preview" },
         { HttpMethod.Post, "/documents" },
     };
 
@@ -217,7 +218,7 @@ public class ExampleAppDemoTests : IClassFixture<WebApplicationFactory<Program>>
     }
 
     [Fact]
-    public void Manifest_lists_one_call_per_route_of_the_app()
+    public void Manifest_lists_the_demo_pages_calls()
     {
         var routes = ManifestCalls().Select(call => $"{call.Method} {call.Route}");
 
