@@ -13,7 +13,7 @@ import reportsController from '@example-app/Snippets/ReportsController.cs?raw';
 
 ## Inject the client
 
-`PoliPage.PoliPageClient` is the SDK's client, registered as a singleton by the SDK's `AddPoliPage`. Inject it into a Minimal API delegate, a controller constructor or any service. It exposes the `Render`, `Documents` and `Auth` namespaces. Their methods, signatures and types belong to the SDK: see the SDK's [Client reference](https://poli-page.github.io/sdk-csharp/reference/client/).
+`PoliPage.PoliPageClient` is the SDK's client, registered as a singleton by the SDK's `AddPoliPage`. Inject it into a Minimal API delegate, a controller constructor or any service. It exposes the `Render`, `Documents` and `Auth` namespaces, and `RenderToFileAsync` on the client itself. Their methods, signatures and types belong to the SDK: see the SDK's [Client reference](https://poli-page.github.io/sdk-csharp/reference/client/).
 
 The client is built once at host startup. Rotating the API key does not rebuild it: see [Configuration](../configuration/).
 
