@@ -179,7 +179,7 @@ With forwarded-headers in the right order, `Request.Scheme` and `Request.Host` (
 
 | Symbol | Purpose |
 |---|---|
-| `PoliPage.PoliPageClient` | SDK client singleton. Inject by type. Exposes `Render` and `Documents`. |
+| `PoliPage.PoliPageClient` | SDK client singleton. Inject by type. Exposes `Render`, `Documents` and `Auth`: see the [SDK reference](https://poli-page.github.io/sdk-csharp/reference/client/). |
 | `PoliPage.AspNetCore.Results.PoliPageResults` | Static factory for Minimal API `IResult` values: `Pdf`, `PdfStream`, `Preview`, `DocumentRedirect`. |
 | `PoliPage.AspNetCore.PoliPageResponseFactory` | DI-resolvable factory for MVC `IActionResult` values. Same four methods. |
 | `PoliPage.AspNetCore.ApplicationBuilderExtensions.UsePoliPageExceptionHandler` | Places the error handler's middleware yourself (for example after `RegisterExceptionHandler = false`). Not needed with the default wiring. |
@@ -237,7 +237,7 @@ The explicit `try`/`catch` is only needed when you want a custom response for on
 
 ## Example app
 
-A runnable Minimal API + MVC app at [`example-app/`](example-app/) demonstrates every public SDK method. `GET /` answers the Poli Page demo explorer: pick a call, edit its fields, run it and see the handler's SDK call and the result. Its routes:
+A runnable Minimal API + MVC app at [`example-app/`](example-app/) demonstrates every SDK method that calls the API. `Documents.VerifyBytesAsync` and `Documents.VerifyFileAsync` hash a PDF locally, then make the same call as `Documents.VerifyAsync`: they have no route of their own. `GET /` answers the Poli Page demo explorer: pick a call, edit its fields, run it and see the handler's SDK call and the result. Its routes:
 
 | Route | SDK call |
 |---|---|

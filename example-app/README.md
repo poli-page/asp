@@ -1,6 +1,6 @@
 # `poli-page/asp` example app
 
-Minimal ASP.NET Core host (net8.0 and net10.0) demonstrating every public method of the Poli Page .NET SDK through the integration. Each Minimal API route maps 1:1 to a step in the SDK's canonical demo, and a parallel MVC controller mirrors the response shape through `PoliPageResponseFactory`.
+Minimal ASP.NET Core host (net8.0 and net10.0) demonstrating every method of the Poli Page .NET SDK that calls the API, through the integration. Each Minimal API route maps 1:1 to a step in the SDK's canonical demo, and a parallel MVC controller mirrors the response shape through `PoliPageResponseFactory`. `Documents.VerifyBytesAsync` and `Documents.VerifyFileAsync` hash a PDF locally, then make the same call as `Documents.VerifyAsync`: they have no route of their own.
 
 ## Setup
 
@@ -35,6 +35,7 @@ If you'd rather drive the routes manually (curl, scripts, integration tests), th
 |---|---|---|
 | 1. `Render.PdfAsync` | `GET /render/pdf` | Returns the welcome PDF as `application/pdf` (inline). |
 | 2. `Render.PdfStreamAsync` | `GET /render/stream` | Same PDF but streamed via `PoliPageResults.PdfStream`. |
+| 3. `RenderToFileAsync` | `POST /render/file` | Writes the PDF to `output/welcome.pdf` under the app, and returns its path and size as JSON. |
 | `Render.PreviewAsync` | `GET /render/preview` | The welcome document as HTML, without producing a PDF. |
 | 5. `Render.DocumentAsync` | `POST /documents` | Stores the document, returns descriptor JSON. |
 | 6. `Documents.GetAsync` | `GET /documents/{id}` | 302 to the presigned PDF URL via `PoliPageResults.DocumentRedirect`. |

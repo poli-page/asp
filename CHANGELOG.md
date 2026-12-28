@@ -10,6 +10,7 @@ All notable changes to `PoliPage.AspNetCore` are documented here. Format follows
 - Example app: the render routes and `POST /documents` read optional `project`, `template` and `name` from the query; `GET /documents/{id}/thumbnails` reads `width` and `format` and answers 400 `INVALID_PARAMETER` on a bad value.
 
 ### Changed
+- Docs: the client's namespaces are `Render`, `Documents` and `Auth`, and the hand-typed method lists give way to a link to the SDK's client reference. The READMEs say the example app shows every SDK method that calls the API, and the example app's README lists `POST /render/file`.
 - Between releases the library builds the `PoliPage` SDK from source (0.31.0), at the sdk-csharp commit `sdk.pin` names (was the 0.19.0 package).
 - CI runs the integration cases of the API contract commit that SDK pins (v0.31.0), and every case must pass: there is no skip list, and the tests fail without `POLI_CONTRACT`.
 - Example app: its JSON answers write enums and timestamps as the API does (`"orientation": "portrait"`, `2026-09-29T09:45:22.000Z`).
