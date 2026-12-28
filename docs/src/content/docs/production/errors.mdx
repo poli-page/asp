@@ -37,7 +37,7 @@ The SDK's exception types and the statuses they usually carry:
 | `PoliPageAuthException` | 401 or 403 (the API's status) | `INVALID_API_KEY`, `API_KEY_EXPIRED`, `MISSING_API_KEY`, `FORBIDDEN`, `PROJECT_OUT_OF_SCOPE`, `ORGANIZATION_PAYMENT_GRACE`, `ENVIRONMENT_PROTECTED` |
 | `PoliPageNotFoundException` | 404 | `PROJECT_NOT_FOUND`, `PROJECT_NOT_IN_ENVIRONMENT`, `TEMPLATE_NOT_FOUND`, `DOCUMENT_NOT_FOUND` |
 | `PoliPageGoneException` | 410 | `DOCUMENT_GONE` |
-| `PoliPageValidationException` | 400 or 422 | `VALIDATION_ERROR` |
+| `PoliPageValidationException` | 400 or 422 | `VALIDATION_ERROR`, `UNSUPPORTED_FEATURE` |
 | `PoliPageRateLimitException` | 429 | `RATE_LIMIT_EXCEEDED`, `QUOTA_EXCEEDED`, `OVERAGE_CAP_EXCEEDED` |
 | `PoliPageNetworkException` | 503 | `network_error` |
 | `PoliPageDownloadException` | the storage's status; 500 when there was none | `DOWNLOAD_FAILED` |
