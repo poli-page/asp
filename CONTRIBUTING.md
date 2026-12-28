@@ -71,7 +71,7 @@ The Ubuntu / `net10.0` leg also uploads the unit-test coverage (coverlet, Cobert
 
 ## Docs site
 
-The documentation site is an Astro Starlight project in `docs/` (the pages are `docs/src/content/docs/**/*.mdx`), published to <https://poli-page.github.io/asp/> by `.github/workflows/docs.yml` on every push to `main` that touches `docs/`, the changelog, the migration guide or the license. A change to a snippet alone does not trigger it: run the workflow by hand. `docs/src/preset/` is a vendored copy of the shared Poli Page preset: do not edit it (see its README). The .NET build never reads `docs/`.
+The documentation site is an Astro Starlight project in `docs/` (the pages are `docs/src/content/docs/**/*.mdx`), published to <https://poli-page.github.io/asp/> by `.github/workflows/docs.yml` when a stable release succeeds, from its tag, and only if that tag is the newest. To deploy the newest release again, run the workflow by hand with its tag. Pull requests only build the site. `docs/src/preset/` is a vendored copy of the shared Poli Page preset: do not edit it (see its README). The .NET build never reads `docs/`.
 
 The C# on the concept, getting started and production pages is not written in them: it lives in `example-app/`, mostly under `Snippets/`, and a page embeds a `#region` of a file with `<Code code={region(file, 'name')} lang="csharp" />` (`docs/src/region.js`). The example app compiles those files, except `Snippets/Testing/`: that is the test code the Testing page shows, which the integration tests compile and run. `DocsSnippetTests` fails on an inline C# fence in any page or the README. The API reference lists its signatures as inline code, which no test compares with the library.
 
