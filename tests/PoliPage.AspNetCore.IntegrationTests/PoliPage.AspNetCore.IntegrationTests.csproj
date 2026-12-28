@@ -17,7 +17,7 @@
   <Target Name="FetchApiContractCheck" AfterTargets="PrepareForBuild"
           Condition="!Exists('$(OutDir)api-contract/$(ApiContractCommit)/check-consumer.py')">
     <DownloadFile SourceUrl="https://raw.githubusercontent.com/poli-page/api-contract/$(ApiContractCommit)/check-consumer.py"
-                  DestinationFolder="$(OutDir)api-contract/$(ApiContractCommit)" Retries="3" />
+                  DestinationFolder="$(OutDir)api-contract/$(ApiContractCommit)" Retries="12" RetryDelayMilliseconds="5000" />
   </Target>
 
   <ItemGroup>

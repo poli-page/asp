@@ -7,6 +7,8 @@
 #
 # The package shares its major.minor with the Poli Page API, and integration
 # 0.N requires the PoliPage SDK 0.N.x. This script:
+#   - fails unless README.md and the docs name the release's major.minor, and
+#     no longer the previous one outside their compatibility tables;
 #   - fails unless the PoliPage SDK is required as [X.Y.Z,X.(Y+1).0) with the
 #     release's major.minor (>= X.Y.Z and < X.(Y+1)), for every target
 #     framework of the library, as MSBuild evaluates it (Central Package
@@ -106,6 +108,28 @@ for deps in (e for e in root.iter() if local(e.tag) == "dependencies"):
     done <<<"$groups"
     echo "$(basename "$nupkg") depends on PoliPage $wanted in every group"
 fi
+
+# README.md and the docs name the release's minor, and no longer the one before
+# it (rows of a compatibility table and the migration guide aside).
+previous_minor="$(sed -n 's/^## \[\([0-9]*\.[0-9]*\)\..*/\1/p' "$REPO_ROOT/CHANGELOG.md" | grep -vxF "$release_minor" | sed 1q || true)"
+lines_naming() { # lines_naming <X.Y> <file>...
+    (cd "$REPO_ROOT" && grep -HnE "(^|[^0-9.])${1/./\\.}([^0-9]|$)" -- "${@:2}" | grep -vE '^[^:]+:[0-9]+:[[:space:]]*\|' || true)
+}
+docs=docs/src/content/docs
+for page in README.md "$docs"/{getting-started/install,reference/sdk,support/changelog}.mdx; do
+    [ -f "$REPO_ROOT/$page" ] || fail "$page not found"
+    [ -n "$(lines_naming "$release_minor" "$page")" ] || fail "$page does not name $release_minor: update the versions it states"
+done
+if [ -n "$previous_minor" ]; then
+    pages=()
+    while IFS= read -r page; do pages+=("$page"); done < <(git -C "$REPO_ROOT" ls-files -- README.md "$docs" | grep -vF "$docs/support/migration.mdx")
+    stale="$(lines_naming "$previous_minor" "${pages[@]}")"
+    if [ -n "$stale" ]; then
+        echo "$stale" >&2
+        fail "the lines above still name $previous_minor, the minor before release v$version"
+    fi
+fi
+echo "README.md and the docs name $release_minor"
 
 # The first line of api-contract.pin: "<40-hex commit> vX.Y.Z", read by every workflow that runs the contract.
 contract_sha="$(sed -n '1s/^\([0-9a-f]\{40\}\) v[0-9][0-9A-Za-z.-]*$/\1/p' "$REPO_ROOT/api-contract.pin" 2>/dev/null || true)"
