@@ -21,6 +21,7 @@ All notable changes to `PoliPage.AspNetCore` are documented here. Format follows
 - Docs: the C# on the concept, getting started and production pages is embedded from `example-app/`, where the build compiles it (the Testing page's examples also run as tests), and the README links to the snippet files instead of repeating the code. The API reference lists its signatures as inline code. The README and the Minimal APIs page list the example app's routes, and the contract tests fail when a demo route is missing from either.
 
 ### Fixed
+- Example app: `GET /documents/{id}/thumbnails` sends any integer `width` to the API, which owns its bounds. It refused a width outside 64 to 1200, which the API accepts from 50 to 2000.
 - Docs: the Testing page's examples now work as written: the test factory sets a placeholder API key (the host did not start without one), and `HandlerOffFactory` turns the error handler off with `UseSetting` (`ConfigureAppConfiguration` came too late, so the handler stayed on).
 
 ## [0.17.0] - 2026-12-01

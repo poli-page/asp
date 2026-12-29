@@ -8,9 +8,6 @@ internal static class DemoInput
     public const string DefaultTemplate = "welcome";
     public const string DefaultName = "SDK Demo";
 
-    public const int MinThumbnailWidth = 64;
-    public const int MaxThumbnailWidth = 1200;
-
     // ?project=, ?template= and ?name= (data.name); an absent or blank value keeps its default.
     public static RenderInput FromQuery(HttpRequest request)
     {
@@ -24,8 +21,8 @@ internal static class DemoInput
         };
     }
 
-    // ?width= (64 to 1200) and ?format= (png, jpeg, webp). One that is absent or blank is not sent: the
-    // API's default applies.
+    // ?width= (an integer) and ?format= (png, jpeg, webp). One that is absent or blank is not sent: the
+    // API's default applies. The API also owns the width's bounds.
     // Returns null and sets `error` when a value is invalid.
     public static ThumbnailOptions? ThumbnailsFromQuery(HttpRequest request, out string? error)
     {
@@ -36,21 +33,14 @@ internal static class DemoInput
         var rawWidth = Read(request, "width");
         if (rawWidth is not null)
         {
-            // BigInteger: an integer too large for int is out of range, not a non-integer.
-            if (!System.Numerics.BigInteger.TryParse(rawWidth, System.Globalization.NumberStyles.AllowLeadingSign, System.Globalization.CultureInfo.InvariantCulture, out var parsed))
+            if (!int.TryParse(rawWidth, System.Globalization.NumberStyles.AllowLeadingSign, System.Globalization.CultureInfo.InvariantCulture, out var parsed))
             {
                 // The API contract's wording (impl.documents-thumbnails-invalid-width).
                 error = "width must be an integer";
                 return null;
             }
 
-            if (parsed < MinThumbnailWidth || parsed > MaxThumbnailWidth)
-            {
-                error = $"width must be an integer from {MinThumbnailWidth} to {MaxThumbnailWidth}.";
-                return null;
-            }
-
-            width = (int)parsed;
+            width = parsed;
         }
 
         ThumbnailFormat? format = null;
