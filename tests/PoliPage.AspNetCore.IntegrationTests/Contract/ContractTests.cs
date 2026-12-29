@@ -82,6 +82,14 @@ public sealed class ContractTests(WebApplicationFactory<Program> factory)
     }
 
     [Fact]
+    public async Task The_pinned_sdk_tests_the_pinned_contract()
+    {
+        var (exitCode, output) = await ContractCheck.PinsAsync();
+
+        Assert.True(exitCode == 0, output);
+    }
+
+    [Fact]
     public async Task An_undocumented_demo_route_fails_the_docs_check()
     {
         var contract = JsonNode.Parse(await File.ReadAllTextAsync(Environment.GetEnvironmentVariable("POLI_CONTRACT")!))!;

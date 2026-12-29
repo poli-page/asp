@@ -24,6 +24,10 @@ internal static class ContractCheck
         return await RunScriptAsync(contract, "docs");
     }
 
+    /// <summary><c>pins</c>: the sdk-csharp commit <c>sdk.pin</c> names tests the pinned contract.</summary>
+    public static Task<(int ExitCode, string Output)> PinsAsync() =>
+        RunScriptAsync(contract: null, "pins", "--sdk", "poli-page/sdk-csharp");
+
     // The docs check reads the release tags and refuses a shallow clone. CI checks out one commit
     // without them, so fetch that commit's history and the tags. --force: the checkout of a tag writes
     // it as a lightweight one, which the fetch would otherwise refuse to replace with the annotated one.

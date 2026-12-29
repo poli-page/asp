@@ -118,27 +118,24 @@ public class ExampleAppDemoTests : IClassFixture<WebApplicationFactory<Program>>
     }
 
     [Theory]
-    [InlineData("png")]
-    [InlineData("jpeg")]
-    [InlineData("webp")]
-    public async Task Thumbnails_pass_width_and_format_to_the_sdk(string format)
+    [InlineData(480, "png")]
+    [InlineData(-5, "jpeg")] // The API checks the bounds, not the demo.
+    [InlineData(9999, "webp")]
+    public async Task Thumbnails_pass_width_and_format_to_the_sdk(int width, string format)
     {
         using var demo = StartDemo();
 
-        using var response = await demo.Client.GetAsync($"/documents/doc_1/thumbnails?width=480&format={format}");
+        using var response = await demo.Client.GetAsync($"/documents/doc_1/thumbnails?width={width}&format={format}");
 
         demo.Api.LastUri!.AbsolutePath.Should().EndWith("/doc_1/thumbnails");
         using var sent = JsonDocument.Parse(demo.Api.LastBody!);
         var thumbnails = sent.RootElement.GetProperty("thumbnails");
-        thumbnails.GetProperty("width").GetInt32().Should().Be(480);
+        thumbnails.GetProperty("width").GetInt32().Should().Be(width);
         thumbnails.GetProperty("format").GetString().Should().Be(format);
     }
 
     [Theory]
-    [InlineData("width=63", "width must be an integer from 64 to 1200.")]
-    [InlineData("width=1201", "width must be an integer from 64 to 1200.")]
-    [InlineData("width=-5", "width must be an integer from 64 to 1200.")]
-    [InlineData("width=99999999999", "width must be an integer from 64 to 1200.")]
+    [InlineData("width=99999999999", "width must be an integer")]
     [InlineData("width=abc", "width must be an integer")]
     [InlineData("format=gif", "format must be png, jpeg or webp.")]
     public async Task Thumbnails_with_an_invalid_value_answer_400_with_a_json_body(string query, string message)
