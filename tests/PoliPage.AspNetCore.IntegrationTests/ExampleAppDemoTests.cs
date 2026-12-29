@@ -104,29 +104,17 @@ public class ExampleAppDemoTests : IClassFixture<WebApplicationFactory<Program>>
         sent.RootElement.GetProperty("template").GetString().Should().Be("does-not-exist");
     }
 
-    [Fact]
-    public async Task Thumbnails_without_parameters_keep_the_default_width()
+    [Theory]
+    [InlineData("")]
+    [InlineData("?width=")]
+    public async Task Thumbnails_without_a_width_or_format_send_no_option(string query)
     {
         using var demo = StartDemo();
 
-        using var response = await demo.Client.GetAsync("/documents/doc_1/thumbnails");
+        using var response = await demo.Client.GetAsync($"/documents/doc_1/thumbnails{query}");
 
         demo.Api.LastUri!.AbsolutePath.Should().EndWith("/doc_1/thumbnails");
-        using var sent = JsonDocument.Parse(demo.Api.LastBody!);
-        var thumbnails = sent.RootElement.GetProperty("thumbnails");
-        thumbnails.GetProperty("width").GetInt32().Should().Be(240);
-        thumbnails.TryGetProperty("format", out _).Should().BeFalse();
-    }
-
-    [Fact]
-    public async Task Thumbnails_with_a_blank_width_keep_the_default_width()
-    {
-        using var demo = StartDemo();
-
-        using var response = await demo.Client.GetAsync("/documents/doc_1/thumbnails?width=");
-
-        using var sent = JsonDocument.Parse(demo.Api.LastBody!);
-        sent.RootElement.GetProperty("thumbnails").GetProperty("width").GetInt32().Should().Be(240);
+        demo.Api.LastBody.Should().Be("{}");
     }
 
     [Theory]
@@ -147,11 +135,11 @@ public class ExampleAppDemoTests : IClassFixture<WebApplicationFactory<Program>>
     }
 
     [Theory]
-    [InlineData("width=63")]
-    [InlineData("width=1201")]
-    [InlineData("width=abc")]
-    [InlineData("format=gif")]
-    public async Task Thumbnails_with_an_out_of_range_value_answer_400_with_a_json_body(string query)
+    [InlineData("width=63", "width must be an integer from 64 to 1200.")]
+    [InlineData("width=1201", "width must be an integer from 64 to 1200.")]
+    [InlineData("width=abc", "width must be an integer")]
+    [InlineData("format=gif", "format must be png, jpeg or webp.")]
+    public async Task Thumbnails_with_an_invalid_value_answer_400_with_a_json_body(string query, string message)
     {
         using var demo = StartDemo();
 
@@ -160,9 +148,10 @@ public class ExampleAppDemoTests : IClassFixture<WebApplicationFactory<Program>>
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         response.Content.Headers.ContentType?.MediaType.Should().Be("application/json");
         using var payload = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        payload.RootElement.GetProperty("code").GetString().Should().Be("INVALID_PARAMETER");
+        payload.RootElement.GetProperty("code").GetString().Should().Be("VALIDATION_ERROR");
         payload.RootElement.GetProperty("status").GetInt32().Should().Be(400);
-        payload.RootElement.GetProperty("message").GetString().Should().NotBeNullOrEmpty();
+        payload.RootElement.GetProperty("message").GetString().Should().Be(message);
+        payload.RootElement.GetProperty("requestId").ValueKind.Should().Be(JsonValueKind.Null);
         demo.Api.LastUri.Should().BeNull("the SDK is not called with a rejected value");
     }
 

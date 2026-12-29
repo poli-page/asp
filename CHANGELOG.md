@@ -6,13 +6,14 @@ All notable changes to `PoliPage.AspNetCore` are documented here. Format follows
 
 ### Added
 - The API error code `UNSUPPORTED_FEATURE` (422, not retried: the call needs a feature the API does not support) reaches the default error handler as `PoliPageValidationException`, with the SDK's status and payload. The error tables (README and docs site) list it.
+- With this SDK, a render's descriptor can carry `missing-character` diagnostics, which `POST /documents` of the example app returns, and API requests send the `User-Agent` `poli-page-sdk-csharp/<version>` (was `poli-page-sdk-dotnet/<version>`).
 - Example app: `GET /render/preview`, `GET /documents/{id}/proof`, `GET /documents/{id}/verify` and `GET /me`.
-- Example app: the render routes and `POST /documents` read optional `project`, `template` and `name` from the query; `GET /documents/{id}/thumbnails` reads `width` and `format` and answers 400 `INVALID_PARAMETER` on a bad value.
+- Example app: the render routes and `POST /documents` read optional `project`, `template` and `name` from the query; `GET /documents/{id}/thumbnails` reads `width` and `format` and answers 400 `VALIDATION_ERROR` on a bad value, in the SDK's error body shape (`requestId` is `null`); a width that is not an integer answers `width must be an integer`, as the API contract has it. Without `width`, the route sends none and the API's default applies (it sent 240).
 
 ### Changed
 - Docs: the client's namespaces are `Render`, `Documents` and `Auth`, and the hand-typed method lists give way to a link to the SDK's client reference. The READMEs say the example app shows every SDK method that calls the API, and the example app's README lists `POST /render/file`.
-- Between releases the library builds the `PoliPage` SDK from source (0.31.0), at the sdk-csharp commit `sdk.pin` names (was the 0.19.0 package).
-- CI runs the integration cases of the API contract commit that SDK pins (v0.31.0), and every case must pass: there is no skip list, and the tests fail without `POLI_CONTRACT`.
+- Between releases the library builds the `PoliPage` SDK from source (0.32.0), at the sdk-csharp commit `sdk.pin` names (was the 0.19.0 package).
+- CI runs the integration cases of the API contract commit that SDK pins (v0.32.0-dev.7), and every case must pass: there is no skip list, and the tests fail without `POLI_CONTRACT`.
 - Example app: its JSON answers write enums and timestamps as the API does (`"orientation": "portrait"`, `2026-09-29T09:45:22.000Z`).
 - Example app: `/` answers the shared Poli Page demo explorer (vendored in `example-app/wwwroot/poli-demo/`), which reads `/demo-manifest.json`: the demo page's calls, each with the handler's own SDK call as its code sample. A test checks every sample against the handler source, the manifest `version` against the pinned `PoliPage` SDK, and the kit files against `STAMP.json`. `/demo.html` is removed. The contract tests compare its calls with the API contract's demo routes, both ways (this needs Python 3.9 or later), and it now lists `GET /render/preview`, `GET /me`, `GET /documents/{id}/proof` and `GET /documents/{id}/verify`.
 - Example app: the default `data.name` of the demo routes is `SDK Demo` (was `PoliPage.AspNetCore`).
