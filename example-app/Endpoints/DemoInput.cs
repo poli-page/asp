@@ -36,7 +36,8 @@ internal static class DemoInput
         var rawWidth = Read(request, "width");
         if (rawWidth is not null)
         {
-            if (!int.TryParse(rawWidth, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var parsed))
+            // BigInteger: an integer too large for int is out of range, not a non-integer.
+            if (!System.Numerics.BigInteger.TryParse(rawWidth, System.Globalization.NumberStyles.AllowLeadingSign, System.Globalization.CultureInfo.InvariantCulture, out var parsed))
             {
                 // The API contract's wording (impl.documents-thumbnails-invalid-width).
                 error = "width must be an integer";
@@ -49,7 +50,7 @@ internal static class DemoInput
                 return null;
             }
 
-            width = parsed;
+            width = (int)parsed;
         }
 
         ThumbnailFormat? format = null;

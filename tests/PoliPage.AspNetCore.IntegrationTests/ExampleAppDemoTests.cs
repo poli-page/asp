@@ -137,6 +137,8 @@ public class ExampleAppDemoTests : IClassFixture<WebApplicationFactory<Program>>
     [Theory]
     [InlineData("width=63", "width must be an integer from 64 to 1200.")]
     [InlineData("width=1201", "width must be an integer from 64 to 1200.")]
+    [InlineData("width=-5", "width must be an integer from 64 to 1200.")]
+    [InlineData("width=99999999999", "width must be an integer from 64 to 1200.")]
     [InlineData("width=abc", "width must be an integer")]
     [InlineData("format=gif", "format must be png, jpeg or webp.")]
     public async Task Thumbnails_with_an_invalid_value_answer_400_with_a_json_body(string query, string message)
