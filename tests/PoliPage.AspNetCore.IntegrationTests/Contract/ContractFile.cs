@@ -11,7 +11,7 @@ namespace PoliPage.AspNetCore.IntegrationTests.Contract;
 internal sealed class ContractFile
 {
     /// <summary>The contract.json layout this harness reads.</summary>
-    public const int FormatVersion = 4;
+    public const int FormatVersion = 6;
 
     private static readonly Lazy<ContractFile> Shared = new(Load);
 

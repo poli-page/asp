@@ -8,7 +8,6 @@ internal static class DemoInput
     public const string DefaultTemplate = "welcome";
     public const string DefaultName = "SDK Demo";
 
-    public const int DefaultThumbnailWidth = 240;
     public const int MinThumbnailWidth = 64;
     public const int MaxThumbnailWidth = 1200;
 
@@ -25,22 +24,33 @@ internal static class DemoInput
         };
     }
 
-    // ?width= (64 to 1200, default 240) and ?format= (png, jpeg, webp, default: the API's).
-    // Returns null and sets `error` when a value is out of range.
+    // ?width= (64 to 1200) and ?format= (png, jpeg, webp). One that is absent or blank is not sent: the
+    // API's default applies.
+    // Returns null and sets `error` when a value is invalid.
     public static ThumbnailOptions? ThumbnailsFromQuery(HttpRequest request, out string? error)
     {
         ArgumentNullException.ThrowIfNull(request);
 
         error = null;
-        var width = DefaultThumbnailWidth;
+        int? width = null;
         var rawWidth = Read(request, "width");
-        if (rawWidth is not null
-            && (!int.TryParse(rawWidth, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out width)
-                || width < MinThumbnailWidth
-                || width > MaxThumbnailWidth))
+        if (rawWidth is not null)
         {
-            error = $"width must be an integer from {MinThumbnailWidth} to {MaxThumbnailWidth}.";
-            return null;
+            // BigInteger: an integer too large for int is out of range, not a non-integer.
+            if (!System.Numerics.BigInteger.TryParse(rawWidth, System.Globalization.NumberStyles.AllowLeadingSign, System.Globalization.CultureInfo.InvariantCulture, out var parsed))
+            {
+                // The API contract's wording (impl.documents-thumbnails-invalid-width).
+                error = "width must be an integer";
+                return null;
+            }
+
+            if (parsed < MinThumbnailWidth || parsed > MaxThumbnailWidth)
+            {
+                error = $"width must be an integer from {MinThumbnailWidth} to {MaxThumbnailWidth}.";
+                return null;
+            }
+
+            width = (int)parsed;
         }
 
         ThumbnailFormat? format = null;

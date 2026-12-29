@@ -58,7 +58,7 @@ internal static class DocumentEndpoints
         if (options is null)
         {
             await TypedResults.Json(
-                    new { code = "INVALID_PARAMETER", message = error, status = StatusCodes.Status400BadRequest },
+                    new { code = "VALIDATION_ERROR", message = error, status = StatusCodes.Status400BadRequest, requestId = (string?)null },
                     statusCode: StatusCodes.Status400BadRequest)
                 .ExecuteAsync(httpContext);
             return;

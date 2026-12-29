@@ -67,7 +67,7 @@ If you see a styled welcome PDF, the integration + SDK + your API key all work e
 
 ## Query parameters
 
-`GET /render/pdf`, `GET /render/stream`, `GET /render/preview`, `POST /render/file` and `POST /documents` read optional `project`, `template` and `name` (sent as `data.name`); they default to `getting-started`, `welcome` and `SDK Demo`. `GET /documents/{id}/thumbnails` reads optional `width` (64 to 1200, default 240) and `format` (`png`, `jpeg`, `webp`); an out-of-range value answers 400 with `{ code, message, status }`.
+`GET /render/pdf`, `GET /render/stream`, `GET /render/preview`, `POST /render/file` and `POST /documents` read optional `project`, `template` and `name` (sent as `data.name`); they default to `getting-started`, `welcome` and `SDK Demo`. `GET /documents/{id}/thumbnails` reads optional `width` (64 to 1200) and `format` (`png`, `jpeg`, `webp`); without them the API's defaults apply, and an invalid value answers 400 `VALIDATION_ERROR` with `{ code, message, status, requestId }`.
 
 ```bash
 curl -o ada.pdf "http://localhost:5044/render/pdf?name=Ada"
