@@ -12,6 +12,7 @@ All notable changes to `PoliPage.AspNetCore` are documented here. Format follows
 - Example app: the render routes and `POST /documents` read optional `project`, `template` and `name` from the query; `GET /documents/{id}/thumbnails` reads `shortSide` (the short side of each page in pixels) and `format` and answers 400 `VALIDATION_ERROR` on a bad value, in the SDK's error body shape (`requestId` is `null`); a `shortSide` that is not an integer answers `shortSide must be an integer`, as the API contract has it. Without `shortSide`, the route sends none and the API's default applies (it sent 240).
 
 ### Changed
+- Example app: the demo page lists "Who am I" (`GET /me`) under Identity (was Render).
 - With this SDK, API requests send the `User-Agent` `poli-page-sdk-csharp/<version>` (was `poli-page-sdk-dotnet/<version>`).
 - Docs: the client's namespaces are `Render`, `Documents` and `Auth`, and the hand-typed method lists give way to a link to the SDK's client reference. The READMEs say the example app shows every SDK method that calls the API, and the example app's README lists `POST /render/file`.
 - Between releases the library builds the `PoliPage` SDK from source (0.32.0), at the sdk-csharp commit `sdk.pin` names (was the 0.19.0 package).
