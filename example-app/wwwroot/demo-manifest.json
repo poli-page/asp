@@ -47,7 +47,7 @@
     },
     {
       "id": "auth-whoami",
-      "group": "Render",
+      "group": "Identity",
       "label": "Who am I",
       "call": "Auth.WhoAmIAsync",
       "method": "GET",
