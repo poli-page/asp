@@ -21,26 +21,26 @@ internal static class DemoInput
         };
     }
 
-    // ?width= (an integer) and ?format= (png, jpeg, webp). One that is absent or blank is not sent: the
-    // API's default applies. The API also owns the width's bounds.
+    // ?shortSide= (an integer) and ?format= (png, jpeg, webp). One that is absent or blank is not sent: the
+    // API's default applies. The API also owns the short side's bounds.
     // Returns null and sets `error` when a value is invalid.
     public static ThumbnailOptions? ThumbnailsFromQuery(HttpRequest request, out string? error)
     {
         ArgumentNullException.ThrowIfNull(request);
 
         error = null;
-        int? width = null;
-        var rawWidth = Read(request, "width");
-        if (rawWidth is not null)
+        int? shortSide = null;
+        var rawShortSide = Read(request, "shortSide");
+        if (rawShortSide is not null)
         {
-            if (!int.TryParse(rawWidth, System.Globalization.NumberStyles.AllowLeadingSign, System.Globalization.CultureInfo.InvariantCulture, out var parsed))
+            if (!int.TryParse(rawShortSide, System.Globalization.NumberStyles.AllowLeadingSign, System.Globalization.CultureInfo.InvariantCulture, out var parsed))
             {
-                // The API contract's wording (impl.documents-thumbnails-invalid-width).
-                error = "width must be an integer";
+                // The API contract's wording (impl.documents-thumbnails-invalid-short-side).
+                error = "shortSide must be an integer";
                 return null;
             }
 
-            width = parsed;
+            shortSide = parsed;
         }
 
         ThumbnailFormat? format = null;
@@ -61,7 +61,7 @@ internal static class DemoInput
             }
         }
 
-        return new ThumbnailOptions { Width = width, Format = format };
+        return new ThumbnailOptions { ShortSide = shortSide, Format = format };
     }
 
     private static string? Read(HttpRequest request, string key)

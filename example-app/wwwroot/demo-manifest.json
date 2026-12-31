@@ -95,7 +95,7 @@
       "call": "Documents.ThumbnailsAsync",
       "method": "GET",
       "route": "/documents/{id}/thumbnails",
-      "fields": ["width", "format"],
+      "fields": ["shortSide", "format"],
       "needsDocument": true,
       "code": "var thumbnails = await client.Documents.ThumbnailsAsync(\n    id,\n    options,\n    cancellationToken: httpContext.RequestAborted);"
     },

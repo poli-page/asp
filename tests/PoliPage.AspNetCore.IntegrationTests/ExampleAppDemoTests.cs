@@ -106,8 +106,9 @@ public class ExampleAppDemoTests : IClassFixture<WebApplicationFactory<Program>>
 
     [Theory]
     [InlineData("")]
-    [InlineData("?width=")]
-    public async Task Thumbnails_without_a_width_or_format_send_no_option(string query)
+    [InlineData("?shortSide=")]
+    [InlineData("?width=200")] // The former name is not read.
+    public async Task Thumbnails_without_a_short_side_or_format_send_no_option(string query)
     {
         using var demo = StartDemo();
 
@@ -121,22 +122,22 @@ public class ExampleAppDemoTests : IClassFixture<WebApplicationFactory<Program>>
     [InlineData(480, "png")]
     [InlineData(-5, "jpeg")] // The API checks the bounds, not the demo.
     [InlineData(9999, "webp")]
-    public async Task Thumbnails_pass_width_and_format_to_the_sdk(int width, string format)
+    public async Task Thumbnails_pass_the_short_side_and_format_to_the_sdk(int shortSide, string format)
     {
         using var demo = StartDemo();
 
-        using var response = await demo.Client.GetAsync($"/documents/doc_1/thumbnails?width={width}&format={format}");
+        using var response = await demo.Client.GetAsync($"/documents/doc_1/thumbnails?shortSide={shortSide}&format={format}");
 
         demo.Api.LastUri!.AbsolutePath.Should().EndWith("/doc_1/thumbnails");
         using var sent = JsonDocument.Parse(demo.Api.LastBody!);
         var thumbnails = sent.RootElement.GetProperty("thumbnails");
-        thumbnails.GetProperty("width").GetInt32().Should().Be(width);
+        thumbnails.GetProperty("shortSide").GetInt32().Should().Be(shortSide);
         thumbnails.GetProperty("format").GetString().Should().Be(format);
     }
 
     [Theory]
-    [InlineData("width=99999999999", "width must be an integer")]
-    [InlineData("width=abc", "width must be an integer")]
+    [InlineData("shortSide=99999999999", "shortSide must be an integer")]
+    [InlineData("shortSide=abc", "shortSide must be an integer")]
     [InlineData("format=gif", "format must be png, jpeg or webp.")]
     public async Task Thumbnails_with_an_invalid_value_answer_400_with_a_json_body(string query, string message)
     {
