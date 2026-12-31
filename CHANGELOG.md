@@ -7,21 +7,22 @@ All notable changes to `PoliPage.AspNetCore` are documented here. Format follows
 ### Added
 - The API error code `UNSUPPORTED_FEATURE` (422, not retried: the call needs a feature the API does not support) reaches the default error handler as `PoliPageValidationException`, with the SDK's status and payload. The error tables (README and docs site) list it.
 - With this SDK, a render's descriptor can carry `missing-character` diagnostics, which `POST /documents` of the example app returns.
+- With this SDK, `ThumbnailOptions.ShortSide` sets the short side of each thumbnail, whatever the page's orientation. `ThumbnailOptions.Width` is its former name, marked `[Obsolete]`: code that treats warnings as errors has to move to `ShortSide`. The API refuses both together.
 - Example app: `GET /render/preview`, `GET /documents/{id}/proof`, `GET /documents/{id}/verify` and `GET /me`.
-- Example app: the render routes and `POST /documents` read optional `project`, `template` and `name` from the query; `GET /documents/{id}/thumbnails` reads `width` and `format` and answers 400 `VALIDATION_ERROR` on a bad value, in the SDK's error body shape (`requestId` is `null`); a width that is not an integer answers `width must be an integer`, as the API contract has it. Without `width`, the route sends none and the API's default applies (it sent 240).
+- Example app: the render routes and `POST /documents` read optional `project`, `template` and `name` from the query; `GET /documents/{id}/thumbnails` reads `shortSide` (the short side of each page in pixels) and `format` and answers 400 `VALIDATION_ERROR` on a bad value, in the SDK's error body shape (`requestId` is `null`); a `shortSide` that is not an integer answers `shortSide must be an integer`, as the API contract has it. Without `shortSide`, the route sends none and the API's default applies (it sent 240).
 
 ### Changed
 - With this SDK, API requests send the `User-Agent` `poli-page-sdk-csharp/<version>` (was `poli-page-sdk-dotnet/<version>`).
 - Docs: the client's namespaces are `Render`, `Documents` and `Auth`, and the hand-typed method lists give way to a link to the SDK's client reference. The READMEs say the example app shows every SDK method that calls the API, and the example app's README lists `POST /render/file`.
 - Between releases the library builds the `PoliPage` SDK from source (0.32.0), at the sdk-csharp commit `sdk.pin` names (was the 0.19.0 package).
-- CI runs the integration cases of the API contract commit that SDK pins (v0.32.0-dev.11), and every case must pass: there is no skip list, and the tests fail without `POLI_CONTRACT`.
+- CI runs the integration cases of the API contract commit that SDK pins (v0.32.0), and every case must pass: there is no skip list, and the tests fail without `POLI_CONTRACT`.
 - Example app: its JSON answers write enums and timestamps as the API does (`"orientation": "portrait"`, `2026-09-29T09:45:22.000Z`).
 - Example app: `/` answers the shared Poli Page demo explorer (vendored in `example-app/wwwroot/poli-demo/`), which reads `/demo-manifest.json`: the demo page's calls, each with the handler's own SDK call as its code sample. A test checks every sample against the handler source, the manifest `version` against the pinned `PoliPage` SDK, and the kit files against `STAMP.json`. `/demo.html` is removed. The contract tests compare its calls with the API contract's demo routes, both ways (this needs Python 3.9 or later), and it now lists `GET /render/preview`, `GET /me`, `GET /documents/{id}/proof` and `GET /documents/{id}/verify`.
 - Example app: the default `data.name` of the demo routes is `SDK Demo` (was `PoliPage.AspNetCore`).
 - Docs: the C# on the concept, getting started and production pages is embedded from `example-app/`, where the build compiles it (the Testing page's examples also run as tests), and the README links to the snippet files instead of repeating the code. The API reference lists its signatures as inline code. The README and the Minimal APIs page list the example app's routes, and the contract tests fail when a demo route is missing from either.
 
 ### Fixed
-- Example app: `GET /documents/{id}/thumbnails` sends any integer `width` to the API, which owns its bounds. It refused a width outside 64 to 1200, which the API accepts from 50 to 2000.
+- Example app: `GET /documents/{id}/thumbnails` sends any integer size (now `shortSide`) to the API, which owns its bounds. It refused a width outside 64 to 1200, which the API accepts from 50 to 2000.
 - Docs: the Testing page's examples now work as written: the test factory sets a placeholder API key (the host did not start without one), and `HandlerOffFactory` turns the error handler off with `UseSetting` (`ConfigureAppConfiguration` came too late, so the handler stayed on).
 
 ## [0.17.0] - 2026-12-01
